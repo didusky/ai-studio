@@ -515,5 +515,7 @@ reset()
 pulihkan()
 from persist import pasang
 pasang(app, STATE)
+from animation_api import install as install_animation
+install_animation(app)
 if __name__ == "__main__":
     uvicorn.run(app, host="127.0.0.1", port=8000)
