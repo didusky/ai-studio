@@ -129,3 +129,18 @@ Tulis naskah video 30-60 detik. Pakai HANYA fakta dari DATA. Format persis:
         + "- [ ] Tidak ada pengalaman pribadi yang dikarang\n"
         + "- [ ] Lisensi suara dan aset aman untuk komersial\n- [ ] Nama brand dan akun sudah dicek"
     )
+
+def animation_json(role, prompt):
+    """Animation-agent extension; same local model and transport, independent of legacy CALLBACK.
+
+    Structured output and longer context are used only for animation tasks. Existing
+    content agent methods and global state remain unchanged.
+    """
+    import json
+    r = requests.post(URL + '/api/chat', json={
+        'model': MODEL, 'stream': False, 'keep_alive': '30m', 'format': 'json',
+        'options': {'temperature': .45, 'num_predict': 2500, 'num_ctx': 8192},
+        'messages': [{'role': 'system', 'content': f'Kamu {role} serial animasi Indonesia. Keluarkan hanya JSON valid.'},
+                     {'role': 'user', 'content': prompt}]}, timeout=(5, 900))
+    r.raise_for_status()
+    return json.loads(r.json()['message']['content'])
