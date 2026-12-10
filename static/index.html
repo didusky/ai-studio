@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StudioOS</title><link rel="stylesheet" href="/static/dash.css"></head><body>
+<aside>
+  <div class="brand"><b>S</b><div>StudioOS<small>AGENSI KONTEN</small></div></div>
+  <div class="ceo"><span class="av">CEO</span><div>Ruang Kerja CEO<small>AKSES PEMILIK</small></div><i class="dot"></i></div>
+  <div class="lbl">RUANG KERJA</div><nav id="nav"></nav>
+  <div class="foot"><i class="dot"></i> Ruang kerja lokal</div>
+</aside>
+<main>
+  <div class="top"><div><div class="crumb" id="crumb"></div><h1 id="title"></h1></div>
+    <div class="topr"><span id="timer"></span></div></div>
+
+  <section class="view" id="v-ringkasan">
+    <p class="sub">Tim AI bekerja berurutan: cari tren, pilih topik (kamu), riset fakta, tulis naskah, lalu siap kamu cek.</p>
+    <div class="stats" id="stats"></div>
+    <h2>Tim agensi</h2><div class="grid" id="ag1"></div>
+  </section>
+
+  <section class="view" id="v-kantor">
+    <div class="wrap">
+      <div class="panel"><div class="pipe" id="pipe"></div><canvas id="cv"></canvas></div>
+      <div><div class="panel" id="action" style="margin-bottom:16px"></div>
+        <div class="panel"><div class="ah">Aktivitas tim</div><div id="log"></div></div></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-karyawan"><div class="grid" id="ag2"></div></section>
+
+  <section class="view" id="v-proyek">
+    <div class="wrap"><div class="panel"><div class="ah">Riwayat hasil</div><div id="pj"></div></div>
+      <div class="panel"><div class="ah">Isi file</div><pre id="pjv">Pilih file di kiri.</pre></div></div>
+  </section>
+
+  <section class="view" id="v-persetujuan">
+    <div class="panel" id="pz-empty"><div class="ah">Belum ada yang perlu disetujui</div><div class="mut">Naskah final dan checklist muncul di sini setelah tim selesai.</div></div>
+    <div class="panel" id="pz" style="display:none"><div class="ah">Checklist sebelum upload</div><div id="cl"></div></div>
+    <div class="panel" id="scriptbox"><div class="ah">Naskah final</div><div class="row" id="scriptbtns"></div><pre id="script"></pre></div>
+  </section>
+
+  <section class="view" id="v-soon"><div class="panel"><div class="ah" id="soont"></div><div class="mut">Halaman ini belum dibangun. Urutan berikutnya: suara dan video .mp4.</div></div></section>
+</main>
+<script src="/static/app.js"></script>
+<script src="/static/dash.js"></script>
+<script src="/static/office.js?v=3"></script>
+<script src="/static/proyek.js"></script>
+</body></html>

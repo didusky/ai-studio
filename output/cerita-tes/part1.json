@@ -1,0 +1,183 @@
+[
+  {
+    "no": 1,
+    "latar": "kamar riko",
+    "waktu": "pagi",
+    "dialog": [
+      {
+        "tokoh": "Narator",
+        "emosi": "biasa",
+        "teks": "Riko sedang berbaring di tempat tidurnya, matanya terpejam."
+      },
+      {
+        "tokoh": "Riko",
+        "emosi": "senang",
+        "teks": "“Nanti kalau aku jadi Bos Riko, semua orang beli kopi Bitcoin!”"
+      },
+      {
+        "tokoh": "Ibu",
+        "emosi": "biasa",
+        "teks": "“Riko, jangan bermimpi terlalu banyak ya.”"
+      }
+    ]
+  },
+  {
+    "no": 2,
+    "latar": "warung kelontong pak jono",
+    "waktu": "pagi",
+    "dialog": [
+      {
+        "tokoh": "Narator",
+        "emosi": "biasa",
+        "teks": "Warung Pak Jono terlihat usang, penuh dengan barang-barang tradisional."
+      },
+      {
+        "tokoh": "Pak Jono",
+        "emosi": "marah",
+        "teks": "“Riko, jangan ganggu! Ini warisan keluarga!”"
+      },
+      {
+        "tokoh": "Riko",
+        "emosi": "senang",
+        "teks": "“Tapi Kakek, ini bisa jadi bisnis keren!”"
+      }
+    ]
+  },
+  {
+    "no": 3,
+    "latar": "warung kelontong pak jono",
+    "waktu": "siang",
+    "dialog": [
+      {
+        "tokoh": "Narator",
+        "emosi": "biasa",
+        "teks": "Sinta tiba-tiba datang dengan membawa laptop."
+      },
+      {
+        "tokoh": "Sinta",
+        "emosi": "senang",
+        "teks": "“Lihat, Riko! Presentasi yang bagus!”"
+      },
+      {
+        "tokoh": "Riko",
+        "emosi": "bingung",
+        "teks": "“Ide bagus, tapi Kakek menolak!”"
+      }
+    ]
+  },
+  {
+    "no": 4,
+    "latar": "warung kelontong pak jono",
+    "waktu": "siang",
+    "dialog": [
+      {
+        "tokoh": "Narator",
+        "emosi": "biasa",
+        "teks": "Sinta memutar presentasi tentang kopi instan dengan kemasan unik."
+      },
+      {
+        "tokoh": "Sinta",
+        "emosi": "ceria",
+        "teks": "“Minimal bisa menambah pemasukan!”"
+      },
+      {
+        "tokoh": "Pak Jono",
+        "emosi": "biasa",
+        "teks": "“Hmm… menarik juga, tapi tetap kopi instan?”"
+      }
+    ]
+  },
+  {
+    "no": 5,
+    "latar": "warung kelontong pak jono",
+    "waktu": "siang",
+    "dialog": [
+      {
+        "tokoh": "Narator",
+        "emosi": "biasa",
+        "teks": "Riko mencoba memasang poster promosi kopi Bitcoin."
+      },
+      {
+        "tokoh": "Riko",
+        "emosi": "kikuk",
+        "teks": "“Aduh, susah banget! Pak Jono, tolong!”"
+      },
+      {
+        "tokoh": "Pak Jono",
+        "emosi": "marah",
+        "teks": "“Jangan sentuh, Riko! Ini bukan tempat untuk poster!”"
+      }
+    ]
+  },
+  {
+    "no": 6,
+    "latar": "warung kelontong pak jono",
+    "waktu": "siang",
+    "dialog": [
+      {
+        "tokoh": "Narator",
+        "emosi": "biasa",
+        "teks": "Tiba-tiba, Bapak Hartono datang dengan gaya yang mencolok."
+      },
+      {
+        "tokoh": "Bapak Hartono",
+        "emosi": "sinis",
+        "teks": "“Warung ini potensial. Saya mau beli.”"
+      },
+      {
+        "tokoh": "Pak Jono",
+        "emosi": "bingung",
+        "teks": "“Tidak! Ini warisan keluarga!”"
+      }
+    ]
+  },
+  {
+    "no": 7,
+    "latar": "warung kelontong pak jono",
+    "waktu": "siang",
+    "dialog": [
+      {
+        "tokoh": "Narator",
+        "emosi": "biasa",
+        "teks": "Bapak Hartono menawarkan harga yang sangat menarik."
+      },
+      {
+        "tokoh": "Bapak Hartono",
+        "emosi": "senang",
+        "teks": "“Ini penawaran terakhir!”"
+      },
+      {
+        "tokoh": "Riko",
+        "emosi": "kaget",
+        "teks": "“Harga yang lumayan, Kakek!”"
+      }
+    ]
+  },
+  {
+    "no": 8,
+    "latar": "warung kelontong pak jono",
+    "waktu": "siang",
+    "dialog": [
+      {
+        "tokoh": "Narator",
+        "emosi": "biasa",
+        "teks": "Bapak Hartono tersenyum licik, meninggalkan penawaran."
+      },
+      {
+        "tokoh": "Bapak Hartono",
+        "emosi": "sinis",
+        "teks": "“Saya akan tunggu jawabanmu.”"
+      },
+      {
+        "tokoh": "Pak Jono",
+        "emosi": "sedih",
+        "teks": "“Ya Tuhan…”"
+      },
+      {
+        "tokoh": "Cliffhanger",
+        "emosi": "biasa",
+        "teks": "** Saat Riko sedang mencoba membersihkan poster, tiba-tiba suara alarm supermarket modern terdengar. Bapak Hartono muncul dengan ekspresi puas. “Kenapa semua orang pergi?”"
+      }
+    ]
+  }
+]

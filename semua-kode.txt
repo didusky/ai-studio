@@ -1,0 +1,2032 @@
+=== server.py ===
+import os
+import re
+import time
+import shutil
+import threading
+import datetime
+from typing import List, Optional
+
+os.environ["OTEL_SDK_DISABLED"] = "true"
+os.environ["CREWAI_TRACING_ENABLED"] = "false"
+
+from dotenv import load_dotenv
+load_dotenv()
+
+from fastapi import FastAPI
+from fastapi.responses import HTMLResponse, FileResponse, JSONResponse, Response
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+import uvicorn
+
+from tools import kumpulkan_tren, kumpulkan_fakta
+import crew as C
+from main import parse_topik, simpan
+from produksi import buat_video
+import db
+
+NICHE = os.getenv("NICHE", "belajar AI untuk pemula Indonesia")
+ROLE2ID = {
+    "Peneliti Tren": "peneliti_tren", "Manajer Studio": "manajer",
+    "Peneliti Fakta": "peneliti_fakta", "Penulis Naskah": "penulis",
+    "Editor Kualitas": "editor",
+}
+SEQ_TOPIK = ["Peneliti Tren", "Manajer Studio"]
+SEQ_NASKAH = ["Peneliti Fakta", "Penulis Naskah", "Editor Kualitas"]
+
+STATE = {}
+app = FastAPI()
+app.mount("/static", StaticFiles(directory="static"), name="static")
+
+
+def reset():
+    st = {v: "idle" for v in ROLE2ID.values()}
+    st.update(voice="idle", video="idle")
+    STATE.clear()
+    STATE.update(
+        stage="idle", status=st, log=[], topics={}, rekomendasi="", topik="",
+        naskah="", path="", error="", mulai=0, sedang=False, seq=[], tgl="",
+        prod={"status": "idle", "msg": "", "path": ""},
+        pid="", proyek="", adegan=[], narasi="",
+    )
+
+
+def sibuk():
+    return bool(STATE["sedang"] or STATE["prod"]["status"] in ("voice", "video"))
+
+
+def add_log(m, agen=""):
+    STATE["log"].append({"t": datetime.datetime.now().strftime("%H:%M:%S"), "m": m})
+    db.catat(STATE.get("pid"), agen, m)
+
+
+def tulis(path, teks):
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(teks)
+
+
+def on_task(output):
+    role = str(getattr(output, "agent", "") or "").strip()
+    aid = ROLE2ID.get(role)
+    if not aid:
+        return
+    STATE["status"][aid] = "done"
+    ringkas = (getattr(output, "raw", "") or "").replace("\n", " ")[:140]
+    add_log(f"{role} selesai: {ringkas}...", role)
+    seq = STATE["seq"]
+    if role in seq:
+        i = seq.index(role)
+        if i < len(seq) - 1:
+            STATE["status"][ROLE2ID[seq[i + 1]]] = "working"
+
+
+def run_topik(pid):
+    try:
+        STATE.update(stage="tren", sedang=True, mulai=time.time())
+        add_log("Mengumpulkan data tren dari web dan RSS...", "Sistem")
+        tren = kumpulkan_tren(NICHE)
+        db.ubah(pid, research_data={"tren": tren})  # data mentah tersimpan walau tahap berikutnya gagal
+        STATE["seq"] = SEQ_TOPIK
+        STATE["status"][ROLE2ID[SEQ_TOPIK[0]]] = "working"
+        add_log("Tim riset mulai bekerja.", "Sistem")
+        C.CALLBACK["fn"] = on_task
+        hasil = C.jalankan_crew_topik(NICHE, tren)
+        simpan(f"output/{STATE['tgl']}/1-rekomendasi-topik.md", hasil)
+        topics = parse_topik(hasil)
+        STATE.update(rekomendasi=hasil, topics=topics, stage="pilih", sedang=False)
+        db.ubah(pid, research_data={"tren": tren, "rekomendasi": hasil, "topics": topics},
+                status="menunggu_ide", approval_status="ide_menunggu")
+        db.tambah_aset(pid, "rekomendasi", f"output/{STATE['tgl']}/1-rekomendasi-topik.md")
+        add_log("Rekomendasi topik siap. Silakan pilih satu.", "Sistem")
+    except Exception as e:
+        STATE.update(stage="error", error=str(e), sedang=False)
+        db.ubah(pid, status="error", error=str(e))
+        add_log(f"ERROR: {e}", "Sistem")
+
+
+def run_naskah(pid, topik):
+    try:
+        STATE.update(stage="naskah", sedang=True, mulai=time.time(), topik=topik, proyek=topik[:120])
+        db.ubah(pid, selected_idea=topik, name=topik[:120], status="menulis",
+                approval_status="ide_disetujui", error="")
+        add_log(f"Topik dipilih: {topik}", "Pemilik")
+        add_log("Mengumpulkan fakta dari web...", "Sistem")
+        fakta = kumpulkan_fakta(topik)
+        STATE["seq"] = SEQ_NASKAH
+        STATE["status"][ROLE2ID[SEQ_NASKAH[0]]] = "working"
+        C.CALLBACK["fn"] = on_task
+        naskah = C.jalankan_crew_naskah(NICHE, topik, fakta)
+        slug = re.sub(r"[^a-z0-9]+", "-", topik.lower()).strip("-")[:40] or "naskah"
+        path = f"output/{STATE['tgl']}/2-naskah-{slug}.md"
+        simpan(path, f"# {topik}\n\n{naskah}\n")
+        STATE.update(naskah=naskah, path=path, stage="selesai", sedang=False)
+        db.ubah(pid, script=naskah, status="naskah_siap", approval_status="naskah_menunggu")
+        db.tambah_aset(pid, "naskah", path)
+        add_log("Naskah final siap. Cek narasinya di Pusat persetujuan.", "Sistem")
+    except Exception as e:
+        STATE.update(stage="error", error=str(e), sedang=False)
+        db.ubah(pid, status="error", error=str(e))
+        add_log(f"ERROR: {e}", "Sistem")
+
+
+def run_produksi(pid, narasi, adegan=None):
+    P = STATE["prod"]
+    try:
+        P.update(status="voice", msg="Menyiapkan suara...", path="")
+        STATE["status"].update(voice="working", video="idle")
+        STATE.update(narasi=narasi, adegan=adegan or [])
+        db.ubah(pid, narasi=narasi, storyboard=adegan or [], status="produksi",
+                approval_status="naskah_disetujui")
+        add_log("Voice Over Artist mulai membuat suara.", "Doni")
+
+        def lapor(tahap, msg):
+            if tahap == "video":
+                STATE["status"].update(voice="done", video="working")
+                add_log("Suara selesai. Video Editor mulai merakit.", "Vina")
+            P.update(status=tahap, msg=msg)
+
+        folder = os.path.dirname(STATE["path"]) or f"output/{STATE['tgl']}"
+        out = buat_video(narasi, folder, lapor, adegan)
+        STATE["status"]["video"] = "done"
+        P.update(status="done", msg="", path=out)
+        db.ubah(pid, final_video=str(out).replace("\\", "/"), status="video_siap", approval_status="video_menunggu")
+        db.tambah_aset(pid, "video", out)
+        add_log("Video selesai. Silakan tonton dan unduh.", "Vina")
+    except Exception as e:
+        STATE["status"].update(voice="idle", video="idle")
+        P.update(status="error", msg=str(e))
+        db.ubah(pid, status="naskah_siap", error=str(e))
+        add_log(f"ERROR produksi: {e}", "Sistem")
+
+
+# ------------------------------------------------------------------ pemulihan dari database
+def muat(p):
+    """Memuat proyek dari database ke STATE supaya bisa dilanjutkan (Pusat persetujuan, Studio Video)."""
+    reset()
+    rd = p.get("research_data")
+    rd = rd if isinstance(rd, dict) else {}
+    rek = rd.get("rekomendasi", "") or ""
+    topics = {}
+    for k, v in (rd.get("topics") or {}).items():
+        try:
+            topics[int(k)] = v
+        except (TypeError, ValueError):
+            pass
+    if not topics and rek:
+        try:
+            topics = parse_topik(rek)
+        except Exception:
+            topics = {}
+    script = p.get("script") or ""
+    folder = p.get("folder") or f"output/{p['id']}"
+    path = ""
+    if script:
+        for a in db.daftar_aset(p["id"]):
+            if a["kind"] == "naskah" and os.path.exists(a["path"]):
+                path = a["path"]
+                break
+        if not path:
+            path = f"{folder}/2-naskah.md"
+            if not os.path.exists(path):
+                tulis(path, f"# {p['name']}\n\n{script}\n")
+    stage = "selesai" if script else ("pilih" if topics else "idle")
+    if stage == "idle" and p["status"] in ("error", "terhenti"):
+        stage = "error"
+        STATE["error"] = p.get("error") or "Proses terhenti sebelum selesai. Klik 'Coba lagi' untuk membuat proyek baru."
+    vid = p.get("final_video") or ""
+    if vid and os.path.exists(vid):
+        STATE["prod"] = {"status": "done", "msg": "", "path": vid}
+    st = STATE["status"]
+    if topics:
+        st.update(peneliti_tren="done", manajer="done")
+    if script:
+        st.update(peneliti_fakta="done", penulis="done", editor="done")
+    if STATE["prod"]["status"] == "done":
+        st.update(voice="done", video="done")
+    log = [{"t": a["ts"][11:19], "m": a["message"]} for a in db.riwayat(p["id"], 40)]
+    STATE.update(
+        stage=stage, topics=topics, rekomendasi=rek, topik=p.get("selected_idea") or "",
+        naskah=script, path=path, tgl=os.path.basename(folder), pid=p["id"], proyek=p.get("name") or "",
+        adegan=p.get("storyboard") or [], narasi=p.get("narasi") or "", log=log,
+    )
+
+
+def pulihkan():
+    """Dipanggil saat server menyala: impor folder lama, tandai proyek terhenti, muat yang terbaru."""
+    try:
+        db.init()
+        db.impor_output("output")
+        db.tandai_terhenti()
+        p = db.terbaru_aktif()
+        if p:
+            muat(p)
+    except Exception as e:  # jangan sampai server gagal menyala karena pemulihan
+        print("Peringatan: gagal memulihkan proyek:", e)
+
+
+# ------------------------------------------------------------------ model request
+class Pilih(BaseModel):
+    pilihan: str
+
+
+class Adegan(BaseModel):
+    teks: str = ""
+    karakter: str = "Kreator"
+    visual: str = ""
+
+
+class Prod(BaseModel):
+    narasi: str
+    adegan: Optional[List[Adegan]] = None
+
+
+class Ubah(BaseModel):
+    name: Optional[str] = None
+    niche: Optional[str] = None
+    audience: Optional[str] = None
+    platform: Optional[str] = None
+    selected_idea: Optional[str] = None
+    script: Optional[str] = None
+    caption: Optional[str] = None
+    hashtags: Optional[str] = None
+    schedule: Optional[str] = None
+    storyboard: Optional[List[Adegan]] = None
+
+
+class Arsip(BaseModel):
+    arsip: bool = True
+
+
+def dump(m):
+    return getattr(m, "model_dump", getattr(m, "dict", None))(exclude_unset=True)
+
+
+def tidak_ada():
+    return JSONResponse({"ok": False, "msg": "Proyek tidak ditemukan."}, status_code=404)
+
+
+def sedang_dipakai(pid):
+    return STATE.get("pid") == pid and sibuk()
+
+
+# ------------------------------------------------------------------ alur kerja
+@app.get("/", response_class=HTMLResponse)
+def index():
+    return open("static/index.html", encoding="utf-8").read()
+
+
+@app.get("/api/state")
+def state():
+    d = dict(STATE)
+    d["topics"] = [{"n": k, "teks": v} for k, v in sorted(STATE["topics"].items())]
+    return JSONResponse(d)
+
+
+@app.post("/api/mulai")
+def mulai():
+    if sibuk():
+        return {"ok": False}
+    reset()
+    pid = db.baru_id()
+    tgl = datetime.datetime.now().strftime("%Y%m%d-%H%M") + "-" + pid[:4]
+    STATE["tgl"] = tgl
+    STATE["pid"] = pid
+    db.buat(pid=pid, name=f"Proyek {tgl[:13]}", niche=NICHE, folder=f"output/{tgl}", status="riset")
+    STATE["proyek"] = f"Proyek {tgl[:13]}"
+    db.catat(pid, "Pemilik", "Proyek baru dibuat. Riset tren dimulai.")
+    threading.Thread(target=run_topik, args=(pid,), daemon=True).start()
+    return {"ok": True, "id": pid}
+
+
+@app.post("/api/pilih")
+def pilih(p: Pilih):
+    if STATE["stage"] != "pilih" or STATE["sedang"]:
+        return {"ok": False}
+    teks = p.pilihan.strip()
+    if teks.isdigit() and int(teks) in STATE["topics"]:
+        teks = STATE["topics"][int(teks)]
+    if not teks:
+        return {"ok": False}
+    threading.Thread(target=run_naskah, args=(STATE["pid"], teks), daemon=True).start()
+    return {"ok": True}
+
+
+@app.post("/api/produksi")
+def produksi(p: Prod):
+    if STATE["stage"] != "selesai" or STATE["prod"]["status"] in ("voice", "video"):
+        return {"ok": False}
+    if not p.narasi.strip():
+        return {"ok": False}
+    adegan = [dump_full(a) for a in (p.adegan or [])]
+    threading.Thread(target=run_produksi, args=(STATE["pid"], p.narasi, adegan), daemon=True).start()
+    return {"ok": True}
+
+
+def dump_full(m):
+    return getattr(m, "model_dump", getattr(m, "dict", None))()
+
+
+@app.get("/api/video")
+def video(unduh: int = 0):
+    path = STATE["prod"].get("path", "")
+    if not path or not os.path.exists(path):
+        return JSONResponse({"error": "belum ada video"}, status_code=404)
+    if unduh:
+        return FileResponse(path, media_type="video/mp4", filename="video-cerita-ai.mp4")
+    return FileResponse(path, media_type="video/mp4")
+
+
+@app.get("/api/unduh")
+def unduh():
+    if STATE.get("path") and os.path.exists(STATE["path"]):
+        return FileResponse(STATE["path"], filename=os.path.basename(STATE["path"]))
+    return JSONResponse({"error": "belum ada file"}, status_code=404)
+
+
+# ------------------------------------------------------------------ API Proyek Konten
+@app.get("/api/projects")
+def daftar_proyek(q: str = "", status: str = "", arsip: str = "aktif"):
+    if arsip not in ("aktif", "arsip", "semua"):
+        arsip = "aktif"
+    out = db.daftar(q, status, arsip)
+    for r in out:
+        r["aktif"] = r["id"] == STATE.get("pid")
+    return out
+
+
+@app.get("/api/projects/{pid}")
+def detail_proyek(pid: str):
+    p = db.ambil(pid)
+    if not p:
+        return tidak_ada()
+    p["assets"] = db.daftar_aset(pid)
+    p["activity"] = db.riwayat(pid)
+    p["aktif"] = pid == STATE.get("pid")
+    p["video_ada"] = bool(p["final_video"] and os.path.exists(p["final_video"]))
+    return p
+
+
+@app.patch("/api/projects/{pid}")
+def ubah_proyek(pid: str, u: Ubah):
+    if not db.ambil(pid):
+        return tidak_ada()
+    data = dump(u)
+    if "storyboard" in data and u.storyboard is not None:
+        data["storyboard"] = [dump_full(a) for a in u.storyboard]
+    batas = {"script": 200000, "caption": 5000}
+    for k, v in list(data.items()):
+        if isinstance(v, str):
+            data[k] = v[: batas.get(k, 500)]
+    if "name" in data and not data["name"].strip():
+        data.pop("name")
+    db.ubah(pid, **data)
+    if "script" in data:
+        db.catat(pid, "Pemilik", "Naskah diedit.")
+    if STATE.get("pid") == pid:  # proyek yang sedang aktif ikut diperbarui
+        if "name" in data:
+            STATE["proyek"] = data["name"]
+        if "storyboard" in data:
+            STATE["adegan"] = data["storyboard"]
+        if "script" in data and not sibuk():
+            STATE["naskah"] = data["script"]
+            if STATE.get("path"):
+                try:
+                    tulis(STATE["path"], f"# {STATE.get('topik') or STATE.get('proyek') or ''}\n\n{data['script']}\n")
+                except OSError:
+                    pass
+    return {"ok": True}
+
+
+@app.post("/api/projects/{pid}/duplikat")
+def duplikat_proyek(pid: str):
+    p = db.ambil(pid)
+    if not p:
+        return tidak_ada()
+    nid = db.baru_id()
+    folder = f"output/{datetime.datetime.now().strftime('%Y%m%d-%H%M')}-{nid[:4]}"
+    baru = db.duplikat(pid, folder)
+    if p["script"]:
+        path = f"{folder}/2-naskah.md"
+        tulis(path, f"# {p['name']}\n\n{p['script']}\n")
+        db.tambah_aset(baru, "naskah", path)
+    return {"ok": True, "id": baru}
+
+
+@app.post("/api/projects/{pid}/arsip")
+def arsip_proyek(pid: str, a: Arsip):
+    if not db.ambil(pid):
+        return tidak_ada()
+    if a.arsip and sedang_dipakai(pid):
+        return JSONResponse({"ok": False, "msg": "Proyek sedang dikerjakan tim. Tunggu sampai selesai."}, status_code=409)
+    db.ubah(pid, archived=a.arsip)
+    db.catat(pid, "Pemilik", "Proyek diarsipkan." if a.arsip else "Proyek dipulihkan dari arsip.")
+    return {"ok": True}
+
+
+@app.delete("/api/projects/{pid}")
+def hapus_proyek(pid: str, konfirmasi: int = 0):
+    p = db.ambil(pid)
+    if not p:
+        return tidak_ada()
+    if not konfirmasi:
+        return JSONResponse({"ok": False, "msg": "Penghapusan harus dikonfirmasi."}, status_code=400)
+    if sedang_dipakai(pid):
+        return JSONResponse({"ok": False, "msg": "Proyek sedang dikerjakan tim. Tunggu sampai selesai."}, status_code=409)
+    folder = db.hapus(pid)
+    # berkas tidak dihapus permanen: dipindah ke output/_sampah supaya masih bisa diselamatkan
+    if folder and folder.startswith("output/") and os.path.isdir(folder) and not db.folder_dipakai(folder):
+        tujuan = f"output/_sampah/{os.path.basename(folder)}-{int(time.time())}"
+        try:
+            os.makedirs("output/_sampah", exist_ok=True)
+            shutil.move(folder, tujuan)
+        except OSError:
+            pass
+    if STATE.get("pid") == pid:
+        reset()
+        pulihkan_terbaru()
+    return {"ok": True}
+
+
+def pulihkan_terbaru():
+    p = db.terbaru_aktif()
+    if p:
+        muat(p)
+
+
+@app.post("/api/projects/{pid}/buka")
+def buka_proyek(pid: str):
+    p = db.ambil(pid)
+    if not p:
+        return tidak_ada()
+    if STATE.get("pid") == pid:
+        return {"ok": True}
+    if sibuk():
+        return JSONResponse({"ok": False, "msg": "Tim sedang bekerja. Tunggu sampai selesai sebelum membuka proyek lain."}, status_code=409)
+    muat(p)
+    db.catat(pid, "Pemilik", "Proyek dibuka kembali.")
+    return {"ok": True}
+
+
+@app.get("/api/projects/{pid}/video")
+def video_proyek(pid: str, unduh: int = 0):
+    p = db.ambil(pid)
+    path = p["final_video"] if p else ""
+    if not path or not os.path.exists(path):
+        return JSONResponse({"error": "belum ada video"}, status_code=404)
+    nama = re.sub(r"[^A-Za-z0-9._-]+", "-", p["name"]).strip("-")[:50] or "video"
+    if unduh:
+        return FileResponse(path, media_type="video/mp4", filename=f"{nama}.mp4")
+    return FileResponse(path, media_type="video/mp4")
+
+
+@app.get("/api/projects/{pid}/naskah")
+def naskah_proyek(pid: str):
+    p = db.ambil(pid)
+    if not p or not p["script"]:
+        return JSONResponse({"error": "belum ada naskah"}, status_code=404)
+    nama = re.sub(r"[^A-Za-z0-9._-]+", "-", p["name"]).strip("-")[:50] or "naskah"
+    return Response(f"# {p['name']}\n\n{p['script']}\n", media_type="text/markdown; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="{nama}.md"'})
+
+
+# ------------------------------------------------------------------ API lama (tetap dipertahankan)
+@app.get("/api/proyek")
+def proyek():
+    out = []
+    if os.path.isdir("output"):
+        for d in sorted(os.listdir("output"), reverse=True):
+            p = os.path.join("output", d)
+            if os.path.isdir(p) and not d.startswith("_"):
+                out.append({"dir": d, "files": sorted(os.listdir(p))})
+    return out
+
+
+@app.get("/api/baca")
+def baca(dir: str, file: str):
+    p = os.path.normpath(os.path.join("output", dir, file))
+    if not p.startswith("output" + os.sep) or not os.path.isfile(p):
+        return JSONResponse({"error": "tidak ada"}, status_code=404)
+    if not p.endswith((".md", ".txt")):
+        return {"teks": "(file bukan teks. Video bisa ditonton dan diunduh di Pusat persetujuan.)"}
+    return {"teks": open(p, encoding="utf-8").read()}
+
+
+reset()
+pulihkan()
+
+if __name__ == "__main__":
+    uvicorn.run(app, host="127.0.0.1", port=8000)=== crew.py ===
+import os
+import re
+import time
+import threading
+import requests
+
+URL = os.getenv("OLLAMA_URL", "http://localhost:11434")
+MODEL = os.getenv("MODEL", "gemma3:4b")
+EDITOR_AI = os.getenv("EDITOR_AI", "0") == "1"
+CALLBACK = {"fn": None}
+
+ATURAN = ("Bahasa Indonesia santai. Jangan mengarang fakta, angka, atau sumber. "
+          "Jangan tulis pengalaman pribadi. Jangan janjikan viral atau hasil instan.")
+KATA = ["pasti", "dijamin", "viral", "100%", "instan", "kaya raya", "aku sudah coba",
+        "saya sudah coba", "aku coba", "saya coba", "aku mencoba", "saya mencoba"]
+
+
+class Hasil:
+    def __init__(self, agent, raw):
+        self.agent = agent
+        self.raw = raw
+
+
+def lapor(agent, raw, t0=None):
+    dtk = f"({time.time() - t0:.0f} dtk) " if t0 else ""
+    if CALLBACK["fn"]:
+        CALLBACK["fn"](Hasil(agent, dtk + raw))
+
+
+def tanya(sistem, perintah, maks=300, suhu=0.6):
+    try:
+        r = requests.post(
+            URL + "/api/chat",
+            json={
+                "model": MODEL, "stream": False, "keep_alive": "30m",
+                "options": {"temperature": suhu, "num_predict": maks, "num_ctx": 2048},
+                "messages": [
+                    {"role": "system", "content": sistem + " " + ATURAN},
+                    {"role": "user", "content": perintah},
+                ],
+            },
+            timeout=900,
+        )
+        r.raise_for_status()
+    except requests.exceptions.ConnectionError:
+        raise RuntimeError("Ollama tidak jalan. Jalankan: ollama serve")
+    return r.json()["message"]["content"].strip()
+
+
+def _panaskan():
+    try:
+        tanya("Jawab singkat.", "Halo", maks=1)
+    except Exception:
+        pass
+
+
+threading.Thread(target=_panaskan, daemon=True).start()
+
+
+def jalankan_crew_topik(niche, data_tren):
+    lapor("Peneliti Tren", "Data tren dari web dan RSS terkumpul.")
+    t0 = time.time()
+    hasil = tanya(
+        "Kamu Manajer Studio konten edukasi AI untuk kreator pemula.",
+        f"""Niche: {niche}
+
+DATA TREN:
+{data_tren[:1500]}
+
+Buat TEPAT 5 ide topik video 30-60 detik berdasarkan data di atas. Format wajib, tanpa kalimat lain:
+1. Judul singkat
+   Alasan: satu kalimat pendek
+Lanjutkan sampai nomor 5.""",
+        maks=230,
+    )
+    lapor("Manajer Studio", hasil, t0)
+    return hasil
+
+
+def jalankan_crew_naskah(niche, topik, data_fakta):
+    lapor("Peneliti Fakta", "Fakta dan sumber dari web terkumpul.")
+    t0 = time.time()
+    draf = tanya(
+        "Kamu Penulis Naskah storytelling edukatif: hangat, penasaran, tidak menggurui.",
+        f"""Topik: {topik}
+
+DATA:
+{data_fakta[:1400]}
+
+Tulis naskah video 30-60 detik. Pakai HANYA fakta dari DATA. Format persis:
+## Judul kerja
+(judul)
+## Hook
+(satu kalimat pembuka)
+## Naskah narasi
+(6 sampai 7 kalimat, tiap kalimat maksimal 14 kata, satu kalimat per baris)
+## Caption
+(satu kalimat + 2 hashtag)
+## Ajakan bertindak
+(satu kalimat)""",
+        maks=380,
+    )
+    lapor("Penulis Naskah", draf, t0)
+
+    t1 = time.time()
+    if EDITOR_AI:
+        draf = tanya(
+            "Kamu Editor Kualitas yang ketat.",
+            f"DATA:\n{data_fakta[:1000]}\n\nNASKAH:\n{draf}\n\nHapus klaim yang tidak ada di DATA dan klaim berlebihan. "
+            "Pertahankan format ## yang sama. Keluarkan hanya naskah final.",
+            maks=380, suhu=0.3,
+        )
+    low = draf.lower()
+    temuan = [k for k in KATA if re.search(r"(?<!\w)" + re.escape(k) + r"(?!\w)", low)]
+    lapor("Editor Kualitas", f"Pemeriksaan selesai, {len(temuan)} kata berisiko.", t1)
+
+    urls = []
+    for u in re.findall(r"https?://[^\s|)]+", data_fakta):
+        if u not in urls:
+            urls.append(u)
+    sumber = "\n".join("- " + u for u in urls[:4]) or "- (tidak ada sumber web yang terbaca)"
+    peringatan = ("- [ ] PERLU DICEK, kata berisiko: " + ", ".join(temuan) + "\n") if temuan else ""
+    return (
+        draf
+        + "\n\n## Arahan visual\nStoryboard disusun otomatis dari narasi di Studio Video."
+        + "\n\n## Sumber atau hal yang perlu diverifikasi\n" + sumber
+        + "\n\n## CHECKLIST CEK SEBELUM UPLOAD\n" + peringatan
+        + "- [ ] Fakta cocok dengan sumber\n- [ ] Tidak ada klaim berlebihan\n"
+        + "- [ ] Tidak ada pengalaman pribadi yang dikarang\n"
+        + "- [ ] Lisensi suara dan aset aman untuk komersial\n- [ ] Nama brand dan akun sudah dicek"
+    )=== tools.py ===
+import time
+from concurrent.futures import ThreadPoolExecutor
+
+import feedparser
+from ddgs import DDGS
+
+RSS_TREN = [
+    "https://news.google.com/rss/search?q=kecerdasan+buatan&hl=id&gl=ID&ceid=ID:id",
+    "https://news.google.com/rss/search?q=alat+AI+gratis&hl=id&gl=ID&ceid=ID:id",
+]
+_CACHE = {}
+
+
+def cari_web(query, max_hasil=4):
+    try:
+        with DDGS() as d:
+            hasil = list(d.text(query, region="id-id", max_results=max_hasil))
+    except Exception as e:
+        return f"[gagal mencari '{query}': {e}]"
+    baris = []
+    for h in hasil:
+        judul = h.get("title", "")
+        isi = h.get("body", "")[:160]
+        link = h.get("href", "")
+        baris.append(f"- {judul} | {isi} | {link}")
+    return "\n".join(baris) if baris else f"[tidak ada hasil untuk '{query}']"
+
+
+def ambil_rss(url, max_item=5):
+    try:
+        feed = feedparser.parse(url)
+        item = [f"- {e.get('title', '')} | {e.get('link', '')}" for e in feed.entries[:max_item]]
+        return "\n".join(item) if item else f"[RSS kosong: {url}]"
+    except Exception as e:
+        return f"[gagal baca RSS {url}: {e}]"
+
+
+def _paralel(tugas):
+    with ThreadPoolExecutor(max_workers=6) as ex:
+        return list(ex.map(lambda t: t(), tugas))
+
+
+def kumpulkan_tren(niche):
+    kunci = ("tren", niche)
+    if kunci in _CACHE and time.time() - _CACHE[kunci][0] < 1800:
+        return _CACHE[kunci][1]
+    queries = [niche, "alat AI gratis terbaru", "tren konten edukasi video pendek"]
+    tugas = [(lambda q=q: f"## Pencarian web: {q}\n{cari_web(q)}") for q in queries]
+    tugas += [(lambda u=u: f"## RSS: {u}\n{ambil_rss(u)}") for u in RSS_TREN]
+    hasil = "\n\n".join(_paralel(tugas))[:2500]
+    _CACHE[kunci] = (time.time(), hasil)
+    return hasil
+
+
+def kumpulkan_fakta(topik):
+    queries = [topik, f"{topik} sumber resmi dokumentasi", f"{topik} kelebihan kekurangan"]
+    tugas = [(lambda q=q: f"## Pencarian web: {q}\n{cari_web(q)}") for q in queries]
+    return "\n\n".join(_paralel(tugas))[:2200]=== produksi.py ===
+import os
+import re
+import math
+import asyncio
+import shutil
+import subprocess
+
+import edge_tts
+from PIL import Image, ImageDraw, ImageFont
+
+VOICE = os.getenv("TTS_VOICE", "id-ID-ArdiNeural")
+W, H, FPS = 720, 1280, 10
+PALET = [("#3a1b7a", "#a02fa0"), ("#5a1b7a", "#c0307a"), ("#7a2a2a", "#c0603a"),
+         ("#4a4a12", "#8a9a2a"), ("#0f3b3a", "#1fa37a"), ("#1b1f4a", "#5b3fd6")]
+BAJU = ["#ffd166", "#4da3ff", "#3ddc97", "#c58bff", "#ff6b8b"]
+FONTS = ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+         "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"]
+_BG = {}
+
+
+def font(size):
+    for p in FONTS:
+        if os.path.exists(p):
+            return ImageFont.truetype(p, max(1, int(size)))
+    return ImageFont.load_default(size=max(1, int(size)))
+
+
+def rgb(h):
+    return tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
+
+
+def latar(idx):
+    if idx not in _BG:
+        a, b = PALET[idx]
+        ca, cb = rgb(a), rgb(b)
+        img = Image.new("RGB", (W, H), a)
+        d = ImageDraw.Draw(img)
+        for y in range(H):
+            t = y / H
+            d.line([(0, y), (W, y)], fill=tuple(int(ca[k] + (cb[k] - ca[k]) * t) for k in range(3)))
+        _BG[idx] = img
+    return _BG[idx].copy()
+
+
+def pecah(teks):
+    teks = re.sub(r"\s+", " ", teks).strip()
+    return [k.strip() for k in re.split(r"(?<=[.!?])\s+", teks) if len(k.strip()) > 1]
+
+
+def bungkus(d, teks, f, maks):
+    baris, cur = [], ""
+    for kata in teks.split():
+        coba = (cur + " " + kata).strip()
+        if d.textlength(coba, font=f) <= maks:
+            cur = coba
+        else:
+            baris.append(cur)
+            cur = kata
+    if cur:
+        baris.append(cur)
+    return baris
+
+
+def _f(d, *kunci):
+    if isinstance(d, dict):
+        for k in kunci:
+            for kk in d:
+                if k in str(kk).lower() and d[kk] not in (None, ""):
+                    return str(d[kk])
+    return ""
+
+
+def siapkan(narasi, adegan):
+    out = []
+    if isinstance(adegan, (list, tuple)):
+        for a in adegan:
+            if isinstance(a, str):
+                t, c, v = a, "Kreator", ""
+            else:
+                t = _f(a, "teks", "text", "kalimat", "narasi")
+                c = _f(a, "karakter", "char", "tokoh") or "Kreator"
+                v = _f(a, "visual", "arahan", "gambar")
+            t = re.sub(r"[“”\"]", "", t).strip()
+            if t:
+                out.append({"t": t, "c": c, "v": v})
+    if not out:
+        out = [{"t": k, "c": "Kreator", "v": ""} for k in pecah(narasi)]
+    return out
+
+
+def oval(d, cx, cy, rx, ry, fill):
+    d.ellipse([int(cx - rx), int(cy - ry), int(cx + rx), int(cy + ry)], fill=fill)
+
+
+def kotak(d, x0, y0, x1, y1, r, fill):
+    d.rounded_rectangle([int(x0), int(y0), int(x1), int(y1)], int(r), fill=fill)
+
+
+def bintang(d, cx, cy, r):
+    p = [(cx, cy - r), (cx + r * .2, cy - r * .2), (cx + r, cy), (cx + r * .2, cy + r * .2),
+         (cx, cy + r), (cx - r * .2, cy + r * .2), (cx - r, cy), (cx - r * .2, cy - r * .2)]
+    d.polygon(p, fill="#ffffff")
+
+
+def jenis_ikon(teks, i, n):
+    t = teks.lower()
+    if n > 1 and i == n - 1:
+        return "hati"
+    for j, ks in (("gambar", ("gambar", "foto", "image", "ilustrasi")),
+                  ("video", ("video", "animasi", "film")),
+                  ("teks", ("teks", "tulis", "naskah", "artikel")),
+                  ("gratis", ("gratis", "free")),
+                  ("ai", ("ai", "kecerdasan", "model", "prompt"))):
+        if any(re.search(r"\b" + k + r"\b", t) for k in ks):
+            return j
+    return "bintang"
+
+
+def ikon(d, jenis, cx, cy, r, t):
+    r = r + math.sin(t * 4) * 5
+    gelap = "#2b1b4a"
+    if jenis == "gambar":
+        kotak(d, cx - r, cy - r * .8, cx + r, cy + r * .8, r * .2, "#ffffff")
+        oval(d, cx - r * .4, cy - r * .3, r * .16, r * .16, "#ffb84d")
+        d.polygon([(cx - r * .8, cy + r * .6), (cx - r * .1, cy - r * .1), (cx + r * .3, cy + r * .35),
+                   (cx + r * .55, cy + r * .1), (cx + r * .85, cy + r * .6)], fill="#3ddc97")
+    elif jenis == "video":
+        kotak(d, cx - r, cy - r * .7, cx + r, cy + r * .7, r * .2, "#ffffff")
+        d.polygon([(cx - r * .25, cy - r * .4), (cx - r * .25, cy + r * .4), (cx + r * .45, cy)], fill=gelap)
+    elif jenis == "teks":
+        kotak(d, cx - r * .65, cy - r, cx + r * .65, cy + r, r * .15, "#ffffff")
+        for k in range(4):
+            kotak(d, cx - r * .4, cy - r * .6 + k * r * .4, cx + r * .4, cy - r * .5 + k * r * .4, r * .04, gelap)
+    elif jenis == "gratis":
+        kotak(d, cx - r * 1.1, cy - r * .5, cx + r * 1.1, cy + r * .5, r * .5, "#ffd166")
+        d.text((cx, cy), "GRATIS", font=font(r * .5), fill=gelap, anchor="mm")
+    elif jenis == "ai":
+        for k in (-.5, 0, .5):
+            d.line([(cx + k * r, cy - r), (cx + k * r, cy - r * 1.3)], fill="#ffffff", width=6)
+            d.line([(cx + k * r, cy + r), (cx + k * r, cy + r * 1.3)], fill="#ffffff", width=6)
+        kotak(d, cx - r, cy - r, cx + r, cy + r, r * .2, "#ffffff")
+        d.text((cx, cy), "AI", font=font(r * .8), fill=gelap, anchor="mm")
+    elif jenis == "hati":
+        oval(d, cx - r * .4, cy - r * .2, r * .45, r * .45, "#ff6b8b")
+        oval(d, cx + r * .4, cy - r * .2, r * .45, r * .45, "#ff6b8b")
+        d.polygon([(cx - r * .82, cy), (cx + r * .82, cy), (cx, cy + r * .95)], fill="#ff6b8b")
+    else:
+        bintang(d, cx, cy, r)
+
+
+def tokoh(d, cx, y, s, nama, t, bicara):
+    kedip = int(t * 10) % 32 == 0
+    if "robot" in nama.lower():
+        d.line([(cx, y - 90 * s), (cx, y - 120 * s)], fill="#cfd3ff", width=int(8 * s))
+        oval(d, cx, y - 128 * s, 12 * s, 12 * s, "#ff6b8b")
+        kotak(d, cx - 75 * s, y + 95 * s, cx + 75 * s, y + 330 * s, 24 * s, "#8ea0ff")
+        oval(d, cx, y + 200 * s, 22 * s, 22 * s, "#ff6b8b")
+        kotak(d, cx - 90 * s, y - 80 * s, cx + 90 * s, y + 80 * s, 28 * s, "#5b6bdc")
+        for ex in (-38, 38):
+            oval(d, cx + ex * s, y - 10 * s, 20 * s, (4 if kedip else 20) * s, "#ffffff")
+            oval(d, cx + ex * s, y - 10 * s, 9 * s, (3 if kedip else 9) * s, "#111111")
+        if bicara:
+            kotak(d, cx - 26 * s, y + 30 * s, cx + 26 * s, y + 52 * s, 8 * s, "#111111")
+        else:
+            kotak(d, cx - 26 * s, y + 38 * s, cx + 26 * s, y + 44 * s, 3 * s, "#111111")
+    else:
+        baju = BAJU[0] if nama.lower() == "kreator" else BAJU[sum(map(ord, nama)) % len(BAJU)]
+        kotak(d, cx - 70 * s, y + 85 * s, cx + 70 * s, y + 330 * s, 30 * s, baju)
+        angkat = math.sin(t * 6) * 18 * s if bicara else 0
+        d.line([(cx - 62 * s, y + 130 * s), (cx - 105 * s, y + 230 * s)], fill="#f2c9a0", width=int(22 * s))
+        d.line([(cx + 62 * s, y + 130 * s), (cx + 105 * s, y + 215 * s - angkat)], fill="#f2c9a0", width=int(22 * s))
+        oval(d, cx, y, 80 * s, 80 * s, "#f2c9a0")
+        d.pieslice([int(cx - 84 * s), int(y - 86 * s), int(cx + 84 * s), int(y + 60 * s)], 180, 360, fill="#2b1b1b")
+        for ex in (-28, 28):
+            oval(d, cx + ex * s, y - 2 * s, 8 * s, (2 if kedip else 8) * s, "#222222")
+        if bicara:
+            oval(d, cx, y + 38 * s, 16 * s, 11 * s, "#7a2b2b")
+        else:
+            d.line([(cx - 14 * s, y + 38 * s), (cx + 14 * s, y + 38 * s)], fill="#7a2b2b", width=int(5 * s))
+
+
+def statis(i, n):
+    img = latar(i % len(PALET))
+    d = ImageDraw.Draw(img)
+    kotak(d, 60, 1210, W - 60, 1222, 6, "#4b4f86")
+    kotak(d, 60, 1210, 60 + (W - 120) * (i + 1) / n, 1222, 6, "#ffffff")
+    return img
+
+
+def kap(teks, awal):
+    layer = Image.new("RGBA", (W - 100, 250), (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    kotak(d, 0, 0, W - 101, 249, 30, (21, 15, 46, 225))
+    for size in ((64, 56, 50, 44, 38) if awal else (54, 48, 42, 36)):
+        f = font(size)
+        baris = bungkus(d, teks, f, W - 170)
+        if len(baris) * size * 1.3 <= 215:
+            break
+    y0 = 125 - len(baris) * size * 1.3 / 2 + size * 0.65
+    for j, b in enumerate(baris):
+        d.text(((W - 100) // 2, y0 + j * size * 1.3), b, font=f, fill=(255, 255, 255, 255), anchor="mm")
+    return layer
+
+
+def render(st, kp, nama, vis, jenis, t, tl, bicara, i):
+    img = st.copy()
+    d = ImageDraw.Draw(img)
+    for k in range(8):
+        x = (k * 97 + i * 53) % W
+        y = 120 + (k * 151 - t * (20 + k % 3 * 12)) % 760
+        oval(d, x, y, 3 + k % 3 * 2, 3 + k % 3 * 2, "#ffffff")
+    e = min(1.0, tl / 0.3)
+    pop = 0.75 + 0.25 * (1 - (1 - e) ** 3)
+    ikon(d, jenis, W / 2, 205, 62 * pop, t)
+    dekat = "close" in vis.lower() or i == 0
+    tokoh(d, W / 2, (410 if dekat else 430) + math.sin(t * 5) * 7, (1.5 if dekat else 1.35) * pop, nama, t, bicara)
+    img.paste(kp, (50, 900 + int((1 - e) ** 2 * 120)), kp)
+    return img
+
+
+async def _tts(teks, path):
+    await edge_tts.Communicate(teks, VOICE).save(path)
+
+
+async def _semua(kal, tmp):
+    sem = asyncio.Semaphore(4)
+
+    async def satu(i, k):
+        p = os.path.abspath(os.path.join(tmp, f"a{i}.mp3"))
+        async with sem:
+            await _tts(k, p)
+        return p
+
+    return await asyncio.gather(*[satu(i, k) for i, k in enumerate(kal)])
+
+
+def durasi(path):
+    r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path],
+                       capture_output=True, text=True)
+    return float(r.stdout.strip())
+
+
+def buat_video(narasi, folder, lapor=None, adegan=None, **kw):
+    def say(tahap, msg):
+        if callable(lapor):
+            try:
+                lapor(tahap, msg)
+            except Exception:
+                pass
+
+    sc = siapkan(narasi, adegan)
+    if not sc:
+        raise ValueError("Narasi kosong")
+    os.makedirs(folder, exist_ok=True)
+    tmp = os.path.join(folder, "tmp")
+    os.makedirs(tmp, exist_ok=True)
+
+    say("voice", f"Membuat suara untuk {len(sc)} adegan...")
+    aud = list(asyncio.run(_semua([s["t"] for s in sc], tmp)))
+    n = len(sc)
+    durs = [durasi(p) + (0.6 if i == n - 1 else 0) for i, p in enumerate(aud)]
+
+    say("video", "Menggambar karakter dan merakit video...")
+    frame, cum = 0, 0.0
+    for i, s in enumerate(sc):
+        st, kp, jenis = statis(i, n), kap(s["t"], i == 0), jenis_ikon(s["t"], i, n)
+        bicara_sampai = cum + durs[i] - (0.6 if i == n - 1 else 0)
+        for k in range(round(cum * FPS), round((cum + durs[i]) * FPS)):
+            t = k / FPS
+            render(st, kp, s["c"], s["v"], jenis, t, t - cum, (k % 2 == 0) and t < bicara_sampai, i).save(
+                os.path.join(tmp, f"f{frame:05d}.jpg"), "JPEG", quality=88)
+            frame += 1
+        cum += durs[i]
+
+    la = os.path.join(tmp, "aud.txt")
+    with open(la, "w") as f:
+        for p in aud:
+            f.write(f"file '{p}'\n")
+    out = os.path.join(folder, "3-video.mp4")
+    cmd = ["ffmpeg", "-y", "-framerate", str(FPS), "-i", os.path.join(tmp, "f%05d.jpg"),
+           "-f", "concat", "-safe", "0", "-i", la,
+           "-vf", "fps=24,format=yuv420p", "-c:v", "libx264", "-preset", "ultrafast", "-crf", "26",
+           "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", out]
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    if r.returncode != 0:
+        raise RuntimeError("ffmpeg gagal: " + r.stderr[-400:])
+    shutil.rmtree(tmp, ignore_errors=True)
+    return out=== main.py ===
+import os
+import re
+import datetime
+
+os.environ["OTEL_SDK_DISABLED"] = "true"
+os.environ["CREWAI_TRACING_ENABLED"] = "false"
+
+from dotenv import load_dotenv
+load_dotenv()
+
+from tools import kumpulkan_tren, kumpulkan_fakta
+from crew import jalankan_crew_topik, jalankan_crew_naskah
+
+NICHE = os.getenv("NICHE", "belajar AI untuk pemula Indonesia")
+
+
+def simpan(path, isi):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(isi)
+
+
+def parse_topik(teks):
+    hasil = {}
+    for baris in teks.splitlines():
+        m = re.match(r"^\s*\**\s*(\d+)[\.\)]\s*(.+)$", baris)
+        if m:
+            hasil[int(m.group(1))] = m.group(2).replace("*", "").strip()
+    return hasil
+
+
+def main():
+    tgl = datetime.datetime.now().strftime("%Y%m%d-%H%M")
+    print(f"\n=== Niche: {NICHE} ===")
+    print("\n[1/2] Mengumpulkan tren...")
+    tren = kumpulkan_tren(NICHE)
+    rekomendasi = jalankan_crew_topik(NICHE, tren)
+    simpan(f"output/{tgl}/1-rekomendasi-topik.md", rekomendasi)
+
+    print("\n" + "=" * 60)
+    print("REKOMENDASI TOPIK:\n")
+    print(rekomendasi)
+    print("=" * 60)
+
+    daftar = parse_topik(rekomendasi)
+    pilih = input("\nPilih nomor topik (atau ketik topikmu sendiri): ").strip()
+    if pilih.isdigit() and int(pilih) in daftar:
+        topik = daftar[int(pilih)]
+    else:
+        topik = pilih
+    print(f"\nTopik dipilih: {topik}")
+
+    print("\n[2/2] Riset fakta, menulis, dan mengedit...")
+    fakta = kumpulkan_fakta(topik)
+    naskah = jalankan_crew_naskah(NICHE, topik, fakta)
+
+    slug = re.sub(r"[^a-z0-9]+", "-", topik.lower()).strip("-")[:40]
+    path = f"output/{tgl}/2-naskah-{slug}.md"
+    simpan(path, f"# {topik}\n\n{naskah}\n")
+    print("\n" + "=" * 60)
+    print(naskah)
+    print("=" * 60)
+    print(f"\nTersimpan di: {path}")
+
+
+if __name__ == "__main__":
+    main()
+=== static/index.html ===
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StudioOS</title><link rel="stylesheet" href="/static/dash.css"></head><body>
+<aside>
+  <div class="brand"><b>S</b><div>StudioOS<small>AGENSI KONTEN</small></div></div>
+  <div class="ceo"><span class="av">CEO</span><div>Ruang Kerja CEO<small>AKSES PEMILIK</small></div><i class="dot"></i></div>
+  <div class="lbl">RUANG KERJA</div><nav id="nav"></nav>
+  <div class="foot"><i class="dot"></i> Ruang kerja lokal</div>
+</aside>
+<main>
+  <div class="top"><div><div class="crumb" id="crumb"></div><h1 id="title"></h1></div>
+    <div class="topr"><span id="timer"></span></div></div>
+
+  <section class="view" id="v-ringkasan">
+    <p class="sub">Tim AI bekerja berurutan: cari tren, pilih topik (kamu), riset fakta, tulis naskah, lalu siap kamu cek.</p>
+    <div class="stats" id="stats"></div>
+    <h2>Tim agensi</h2><div class="grid" id="ag1"></div>
+  </section>
+
+  <section class="view" id="v-kantor">
+    <div class="wrap">
+      <div class="panel"><div class="pipe" id="pipe"></div><canvas id="cv"></canvas></div>
+      <div><div class="panel" id="action" style="margin-bottom:16px"></div>
+        <div class="panel"><div class="ah">Aktivitas tim</div><div id="log"></div></div></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-karyawan"><div class="grid" id="ag2"></div></section>
+
+  <section class="view" id="v-proyek">
+    <div class="wrap"><div class="panel"><div class="ah">Riwayat hasil</div><div id="pj"></div></div>
+      <div class="panel"><div class="ah">Isi file</div><pre id="pjv">Pilih file di kiri.</pre></div></div>
+  </section>
+
+  <section class="view" id="v-persetujuan">
+    <div class="panel" id="pz-empty"><div class="ah">Belum ada yang perlu disetujui</div><div class="mut">Naskah final dan checklist muncul di sini setelah tim selesai.</div></div>
+    <div class="panel" id="pz" style="display:none"><div class="ah">Checklist sebelum upload</div><div id="cl"></div></div>
+    <div class="panel" id="scriptbox"><div class="ah">Naskah final</div><div class="row" id="scriptbtns"></div><pre id="script"></pre></div>
+  </section>
+
+  <section class="view" id="v-soon"><div class="panel"><div class="ah" id="soont"></div><div class="mut">Halaman ini belum dibangun. Urutan berikutnya: suara dan video .mp4.</div></div></section>
+</main>
+<script src="/static/app.js"></script>
+<script src="/static/dash.js"></script>
+<script src="/static/office.js"></script>
+</body></html>=== static/dash.js ===
+const NAV=[['ringkasan','Ringkasan'],['kantor','Kantor virtual'],['studio','Studio Video'],['karyawan','Karyawan AI'],['proyek','Proyek konten'],['persetujuan','Pusat persetujuan'],['kalender','Kalender publikasi'],['jadwal','Jadwal kerja'],['integrasi','Integrasi'],['pengaturan','Pengaturan']];
+const SOON=['kalender','jadwal','integrasi','pengaturan'];
+const JOB={peneliti_tren:'Mencari tren dan ide dari web dan RSS.',manajer:'Memilih 5 topik terbaik untuk kamu putuskan.',peneliti_fakta:'Mengumpulkan fakta dan sumber untuk topik terpilih.',penulis:'Menulis naskah storytelling siap dibacakan.',editor:'Memeriksa akurasi dan klaim berlebihan, lalu membuat checklist.',voice:'Mengubah narasi jadi suara narator laki-laki (TTS gratis).',video:'Merakit suara dan teks jadi video vertikal .mp4.'};
+const EXTRA=[{id:'voice',nama:'Doni',role:'Voice Over Artist',shirt:'#ffd166',work:'Merekam suara'},{id:'video',nama:'Vina',role:'Video Editor',shirt:'#06d6a0',work:'Merakit video'}];
+// Doni dan Vina juga ada di AG (kantor virtual), jadi daftar karyawan digabung tanpa duplikat
+const ALL=()=>[...AG.filter(a=>!EXTRA.some(e=>e.nama===a.nama)),...EXTRA];
+const LBL={idle:'siap',working:'bekerja',done:'selesai'};
+const STG={idle:'Menunggu',tren:'Riset tren',pilih:'Menunggu pilihanmu',naskah:'Menulis naskah',selesai:'Naskah siap'};
+const CK=['Fakta cocok dengan sumber','Tidak ada klaim berlebihan ("pasti", "dijamin")','Tidak ada pengalaman pribadi yang dikarang','Lisensi suara dan aset aman untuk komersial','Nama brand dan akun sudah dicek'];
+let SS=null,nProyek=0,prodSig='';
+
+/* ===== persetujuan topik sebelum tim mulai membuat ===== */
+const _post=post;
+function brief(judul){
+  const p=$('action');p.innerHTML='';
+  p.appendChild(txt('Setujui sebelum tim mulai membuat','ah'));
+  p.appendChild(txt('Ubah judul atau tambah arahan kalau perlu. Tim baru mulai setelah kamu setujui.','mut'));
+  const j=document.createElement('input');j.value=judul;p.appendChild(j);
+  const n=document.createElement('input');n.placeholder='Arahan tambahan (opsional), misalnya: fokus ke pemula';p.appendChild(n);
+  const row=document.createElement('div');row.className='row';
+  row.appendChild(btn('Setujui & mulai buat',()=>{
+    const t=j.value.trim();if(!t)return;
+    const a=n.value.trim();
+    _post('/api/pilih',{pilihan:a?t+'. Arahan: '+a:t});
+  }));
+  row.appendChild(btn('Kembali',()=>{lastSig='';renderAction(SS)},'sec'));
+  p.appendChild(row);
+}
+post=function(u,b){
+  if(u==='/api/pilih'&&SS&&SS.stage==='pilih'){
+    let t=String((b&&b.pilihan)||'').trim();
+    if(/^\d+$/.test(t)){const f=SS.topics.find(x=>String(x.n)===t);if(f)t=f.teks}
+    if(t)brief(t);
+    return Promise.resolve();
+  }
+  return _post(u,b);
+};
+
+/* ===== panel produksi suara + video ===== */
+function ekstrak(n){
+  const m=n.match(/naskah narasi[^\n]*\n([\s\S]*?)(?=\n[ \t#*\->\d.]*\**\s*(?:arahan visual|teks layar|caption|ajakan|sumber)|$)/i);
+  let t=m?m[1]:'';
+  return t.replace(/\[[^\]]*\]|\([^)]*\)/g,' ').replace(/[*#>_`"]/g,'').replace(/^\s*[-•]\s*/gm,'').replace(/\s+/g,' ').trim();
+}
+function renderProd(){
+  const p=$('prod');
+  if(!SS||!SS.naskah){p.style.display='none';return}
+  p.style.display='block';
+  const pr=SS.prod||{status:'idle',msg:'',path:''};
+  const sig=pr.status+'|'+SS.naskah.length+'|'+pr.path;
+  if(pr.status==='voice'||pr.status==='video'){const m=$('prodmsg');if(m)m.textContent=pr.msg||''}
+  if(sig===prodSig)return;
+  prodSig=sig;p.innerHTML='';
+  if(pr.status==='idle'||pr.status==='error'){
+    p.appendChild(txt('Setujui narasi, lalu tim membuat suara dan video','ah'));
+    p.appendChild(txt('Ini teks yang akan dibacakan (satu kalimat = satu layar video). Edit dulu kalau ada yang janggal.','mut'));
+    if(pr.status==='error')p.appendChild(txt('Gagal: '+pr.msg,'mut'));
+    const ta=document.createElement('textarea');ta.rows=8;ta.value=ekstrak(SS.naskah);ta.id='narasi';p.appendChild(ta);
+    p.appendChild(btn('Setujui & buat suara + video',()=>{const v=ta.value.trim();if(v)kirimProduksi(v)}));
+    p.appendChild(btn('Atur storyboard di Studio Video',()=>go('studio'),'sec'));
+  }else if(pr.status==='voice'||pr.status==='video'){
+    p.appendChild(txt(pr.status==='voice'?'Doni sedang merekam suara':'Vina sedang merakit video','ah'));
+    const m=txt(pr.msg||'','mut');m.id='prodmsg';p.appendChild(m);
+  }else if(pr.status==='done'){
+    p.appendChild(txt('Video siap dicek','ah'));
+    p.appendChild(txt('Tonton dulu. Kalau oke, unduh lalu upload sendiri.','mut'));
+    const v=document.createElement('video');v.controls=true;v.src='/api/video?t='+Date.now();
+    v.style.cssText='width:100%;max-width:340px;border-radius:12px;background:#000;display:block';p.appendChild(v);
+    const r=document.createElement('div');r.className='row';
+    const a=document.createElement('a');a.className='btn';a.href='/api/video?unduh=1';a.textContent='Unduh .mp4';r.appendChild(a);
+    r.appendChild(btn('Buat ulang suara + video',()=>{prodSig='';SS.prod.status='idle';renderProd()},'sec'));
+    p.appendChild(r);
+  }
+}
+
+/* ===== Studio Video: ruang Doni (suara) dan Vina (visual + edit) ===== */
+const KAR=['Kreator','Robot asisten','Tanpa karakter'];
+const VIS=[
+  [/\b(ai|agent|agentic|otomat\w*|robot|workflow|bot)\b/i,'Robot asisten mengerjakan tugas di layar'],
+  [/\b(video|konten|kreator|upload|youtube|tiktok|reels)\b/i,'Kreator di depan kamera dengan ring light'],
+  [/\b(waktu|efisien\w*|cepat|jam|hemat)\b/i,'Jam dan grafik waktu yang menyusut'],
+  [/\b(data|angka|statistik|tren|naik|tumbuh|hasil)\b/i,'Grafik batang naik dengan angka'],
+  [/\b(belajar|pemula|panduan|cara|langkah|tips)\b/i,'Buku terbuka dengan daftar langkah'],
+  [/\b(tools?|aplikasi|platform|sistem|dashboard)\b/i,'Layar dashboard dengan kartu aplikasi']
+];
+function visualFor(t,i,n){
+  if(i===0)return 'Hook: close-up karakter dengan teks besar';
+  if(i===n-1&&/(ajak|coba|mulai|ikuti|follow|jelajahi|sekarang|simpan)/i.test(t))return 'Ajakan: karakter menunjuk tombol aksi';
+  for(const [re,v] of VIS)if(re.test(t))return v;
+  return 'Karakter menjelaskan dengan ikon topik';
+}
+function kindOf(v){
+  v=(v||'').toLowerCase();
+  if(/robot|agent/.test(v))return 'layar';
+  if(/\bjam\b|\bwaktu\b/.test(v))return 'jam';
+  if(/grafik|\bangka\b|batang/.test(v))return 'grafik';
+  if(/kamera|ring light|kreator/.test(v))return 'kamera';
+  if(/buku|langkah/.test(v))return 'buku';
+  if(/dashboard|layar|aplikasi/.test(v))return 'layar';
+  if(/tombol|ajakan/.test(v))return 'tombol';
+  return 'bintang';
+}
+function autoScenes(narasi){
+  const ss=String(narasi||'').split(/(?<=[.!?])\s+/).map(x=>x.trim()).filter(Boolean);
+  return ss.map((t,i)=>({teks:t,karakter:/(ai|agent|robot|otomat)/i.test(t)&&i>0&&i%2?'Robot asisten':'Kreator',visual:visualFor(t,i,ss.length)}));
+}
+let SC=[],scSig='';
+function wrapLines(c,text,maxW,maxL){
+  const words=text.split(/\s+/),out=[];let cur='';
+  for(const w of words){
+    const t=cur?cur+' '+w:w;
+    if(c.measureText(t).width>maxW&&cur){out.push(cur);cur=w}else cur=t;
+  }
+  if(cur)out.push(cur);
+  if(out.length>maxL){out.length=maxL;out[maxL-1]=out[maxL-1].replace(/\s*\S*$/,'')+'…'}
+  return out;
+}
+function drawIcon(c,k,cx,cy){
+  c.save();c.translate(cx,cy);c.fillStyle='rgba(255,255,255,.92)';c.strokeStyle='rgba(255,255,255,.92)';c.lineWidth=3;c.lineCap='round';
+  if(k==='grafik'){[10,18,28,38].forEach((h,i)=>c.fillRect(-26+i*14,18-h,10,h))}
+  else if(k==='jam'){c.beginPath();c.arc(0,0,24,0,6.2832);c.stroke();c.beginPath();c.moveTo(0,0);c.lineTo(0,-15);c.moveTo(0,0);c.lineTo(11,6);c.stroke()}
+  else if(k==='kamera'){c.fillRect(-26,-14,52,32);c.fillStyle='rgba(20,20,40,.85)';c.beginPath();c.arc(0,2,10,0,6.2832);c.fill();c.fillStyle='rgba(255,255,255,.92)';c.fillRect(-18,-20,14,6)}
+  else if(k==='buku'){c.fillRect(-28,-16,26,34);c.fillRect(2,-16,26,34);c.fillStyle='rgba(20,20,40,.55)';for(let i=0;i<3;i++){c.fillRect(-24,-8+i*9,18,3);c.fillRect(6,-8+i*9,18,3)}}
+  else if(k==='layar'){c.strokeRect(-28,-22,56,38);c.fillRect(-4,16,8,8);c.fillRect(-14,24,28,3);for(let i=0;i<4;i++)c.fillRect(-21,-15+i*8,10+(i*7)%22,3)}
+  else if(k==='tombol'){c.beginPath();c.roundRect?c.roundRect(-30,-12,60,24,12):c.rect(-30,-12,60,24);c.fill();c.fillStyle='rgba(20,20,40,.85)';c.font='700 11px system-ui,sans-serif';c.textAlign='center';c.fillText('COBA',0,4)}
+  else{for(let i=0;i<4;i++){c.save();c.rotate(i*1.5708);c.beginPath();c.moveTo(0,-4);c.lineTo(3,-12);c.lineTo(0,-30);c.lineTo(-3,-12);c.closePath();c.fill();c.restore()}}
+  c.restore();
+}
+function drawKar(c,k,x,y){
+  if(k==='Tanpa karakter')return;
+  c.save();c.translate(x,y);
+  c.fillStyle='rgba(0,0,0,.25)';c.beginPath();c.ellipse(0,2,20,5,0,0,6.2832);c.fill();
+  if(k==='Robot asisten'){
+    c.fillStyle='#9fb4ff';c.fillRect(-14,-34,28,30);c.fillStyle='#7c8cff';c.fillRect(-18,-60,36,26);
+    c.fillStyle='#fff';c.fillRect(-11,-52,8,8);c.fillRect(3,-52,8,8);c.fillStyle='#111';c.fillRect(-8,-50,3,4);c.fillRect(6,-50,3,4);
+    c.fillStyle='#7c8cff';c.fillRect(-1.5,-72,3,12);c.beginPath();c.arc(0,-74,4,0,6.2832);c.fill();
+    c.fillStyle='#fff';c.fillRect(-8,-38,16,4);
+  }else{
+    c.fillStyle='#ffd166';c.beginPath();c.roundRect?c.roundRect(-13,-42,26,40,8):c.rect(-13,-42,26,40);c.fill();
+    c.fillStyle='#f2c9a0';c.beginPath();c.arc(0,-54,12,0,6.2832);c.fill();
+    c.fillStyle='#2a1d12';c.beginPath();c.arc(0,-56,12.5,Math.PI,6.2832);c.fill();
+    c.fillStyle='#222';c.beginPath();c.arc(-4,-53,1.6,0,6.2832);c.arc(4,-53,1.6,0,6.2832);c.fill();
+    c.strokeStyle='#7a2b2b';c.lineWidth=1.4;c.beginPath();c.arc(0,-50,3.4,0.2,2.9);c.stroke();
+  }
+  c.restore();
+}
+function drawScene(cv,sc,i,n){
+  const c=cv.getContext('2d');if(!c)return;
+  const w=108,h=192;cv.width=w*2;cv.height=h*2;c.setTransform(2,0,0,2,0,0);
+  const hue=(i*47+250)%360;
+  const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'hsl('+hue+',55%,24%)');g.addColorStop(1,'hsl('+((hue+40)%360)+',60%,44%)');
+  c.fillStyle=g;c.fillRect(0,0,w,h);
+  c.fillStyle='rgba(255,255,255,.8)';c.font='700 8px system-ui,sans-serif';c.textAlign='center';c.fillText('ADEGAN '+(i+1)+' / '+n,w/2,14);
+  drawIcon(c,kindOf(sc.visual),w/2,56);
+  drawKar(c,sc.karakter,w/2,138);
+  c.fillStyle='rgba(8,10,24,.62)';c.fillRect(0,144,w,48);
+  c.fillStyle='#fff';c.font='700 8.5px system-ui,sans-serif';c.textAlign='center';
+  wrapLines(c,sc.teks||'',w-12,4).forEach((l,k)=>c.fillText(l,w/2,156+k*10));
+}
+function bacaAdegan(v){
+  // adegan dikirim ke backend bersama narasi; pakai hasil edit di Studio bila narasinya sama
+  const same=SC.length&&SC.map(s=>s.teks).join(' ').replace(/\s+/g,' ').trim()===String(v).replace(/\s+/g,' ').trim();
+  return (same?SC:autoScenes(v)).map(s=>({teks:s.teks,karakter:s.karakter,visual:s.visual}));
+}
+function kirimProduksi(v){return _post('/api/produksi',{narasi:v,adegan:bacaAdegan(v)})}
+function sceneCard(sc,i){
+  const d=document.createElement('div');d.className='scn';
+  const cv=document.createElement('canvas');cv.className='scc';d.appendChild(cv);
+  const f=document.createElement('div');f.className='scf';
+  const ta=document.createElement('textarea');ta.rows=3;ta.value=sc.teks;
+  const sel=document.createElement('select');
+  KAR.forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=k;if(k===sc.karakter)o.selected=true;sel.appendChild(o)});
+  const vi=document.createElement('input');vi.value=sc.visual;vi.placeholder='Gambaran visual adegan';
+  const del=btn('Hapus adegan',()=>{SC.splice(i,1);renderScenes();simpanAdegan()},'sec');
+  const redraw=()=>drawScene(cv,sc,i,SC.length);
+  ta.oninput=()=>{sc.teks=ta.value;redraw();simpanAdegan()};
+  sel.onchange=()=>{sc.karakter=sel.value;redraw();simpanAdegan()};
+  vi.oninput=()=>{sc.visual=vi.value;redraw();simpanAdegan()};
+  [ta,sel,vi,del].forEach(e=>f.appendChild(e));d.appendChild(f);
+  redraw();return d;
+}
+function renderScenes(){
+  const box=$('stg-scenes');if(!box)return;
+  box.innerHTML='';
+  if(!SC.length){box.appendChild(txt('Belum ada adegan. Buat naskah di Kantor virtual, lalu tekan "Susun dari naskah".','mut'));return}
+  SC.forEach((sc,i)=>box.appendChild(sceneCard(sc,i)));
+}
+const sigStudio=()=>SS?(SS.pid||'')+'|'+(SS.naskah?SS.naskah.length:0):'';
+let adTmr=null;
+function simpanAdegan(){ // simpan otomatis ke database
+  clearTimeout(adTmr);
+  adTmr=setTimeout(()=>{
+    if(SS&&SS.pid&&SC.length)jsend('/api/projects/'+SS.pid,{storyboard:SC.map(x=>({teks:x.teks,karakter:x.karakter,visual:x.visual}))},'PATCH');
+  },800);
+}
+function susunDariNaskah(paksa){
+  // storyboard yang sudah tersimpan di proyek dipakai dulu; "Susun ulang" memaksa dibuat dari naskah
+  const tersimpan=paksa!==true&&SS&&Array.isArray(SS.adegan)&&SS.adegan.length;
+  if(tersimpan)SC=SS.adegan.map(x=>({teks:x.teks||'',karakter:x.karakter||'Kreator',visual:x.visual||''}));
+  else SC=SS&&SS.naskah?autoScenes(ekstrak(SS.naskah)):[];
+  scSig=sigStudio();
+  renderScenes();
+  if(paksa===true)simpanAdegan();
+}
+function renderStudio(){
+  if(!SS)return;
+  // otomatis susun saat naskah baru muncul, tanpa menimpa suntingan yang sedang dikerjakan
+  if(sigStudio()!==scSig){susunDariNaskah()}
+  const box=$('stg-staff');if(!box)return;
+  const pr=SS.prod||{status:'idle',msg:''};
+  box.innerHTML='';
+  [{id:'voice',ruang:'Booth rekam',idle:'Menunggu narasi disetujui.'},{id:'video',ruang:'Ruang edit',idle:'Menunggu suara dari Doni.'}].forEach(r=>{
+    const a=EXTRA.find(e=>e.id===r.id),st=(SS.status&&SS.status[a.id])||'idle';
+    const d=document.createElement('div');d.className='card';
+    d.innerHTML='<div class="ch"><div class="ic"></div><div><div class="cn"></div><div class="cr"></div></div></div><div class="cd"></div><span class="pill"></span>';
+    d.querySelector('.ic').style.background=a.shirt;d.querySelector('.ic').textContent=a.nama[0];
+    d.querySelector('.cn').textContent=a.nama+' · '+r.ruang;d.querySelector('.cr').textContent=a.role;
+    d.querySelector('.cd').textContent=(pr.status===r.id&&pr.msg)?pr.msg:(st==='working'?a.work+'...':st==='done'?'Tugas selesai.':r.idle);
+    const p=d.querySelector('.pill');p.textContent=LBL[st];p.classList.add(LBL[st]);box.appendChild(d);
+  });
+}
+function buildStudio(){
+  const st=document.createElement('style');
+  st.textContent='.scn-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;margin:12px 0}'+
+   '.scn{display:flex;gap:12px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px}'+
+   '.scc{width:108px;height:192px;border-radius:10px;flex:none}'+
+   '.scf{flex:1;display:flex;flex-direction:column;gap:6px;min-width:0}'+
+   '.scf textarea,.scf select,.scf input{width:100%;margin:0;background:var(--panel);border:1px solid var(--line);color:var(--tx);border-radius:8px;padding:7px;font:inherit;font-size:12px}'+
+   '#v-studio .grid{margin-bottom:16px}';
+  document.head.appendChild(st);
+  const s=document.createElement('section');s.className='view';s.id='v-studio';
+  s.innerHTML='<p class="sub">Ruang kerja Doni (suara) dan Vina (visual + edit video). Atur karakter dan gambaran tiap adegan sebelum video dirakit.</p>'+
+   '<div class="grid" id="stg-staff"></div>'+
+   '<div class="panel"><div class="ah">Storyboard video</div><div class="mut">Satu kalimat = satu adegan. Ubah teks, karakter, dan gambaran visual; pratinjau di kiri ikut berubah.</div>'+
+   '<div class="scn-grid" id="stg-scenes"></div><div class="row" id="stg-btns"></div></div>';
+  $('v-soon').parentNode.insertBefore(s,$('v-soon'));
+  const b=$('stg-btns');
+  b.appendChild(btn('Susun ulang dari naskah',()=>susunDariNaskah(true),'sec'));
+  b.appendChild(btn('Tambah adegan',()=>{SC.push({teks:'',karakter:'Kreator',visual:'Karakter menjelaskan dengan ikon topik'});renderScenes();simpanAdegan()},'sec'));
+  b.appendChild(btn('Setujui & kirim ke Doni + Vina',()=>{
+    const v=SC.map(x=>x.teks.trim()).filter(Boolean).join(' ');
+    if(!v)return;
+    kirimProduksi(v).then(()=>go('persetujuan'));
+  }));
+  renderScenes();
+}
+
+/* ===== navigasi dan halaman ===== */
+function build(){
+  const n=$('nav');
+  NAV.forEach(([id,t])=>{
+    const b=document.createElement('button');b.id='n_'+id;b.textContent=t;b.onclick=()=>go(id);
+    if(id==='persetujuan'){const s=document.createElement('span');s.className='bd';s.id='bd';s.textContent='0';b.appendChild(s)}
+    n.appendChild(b);
+  });
+  CK.forEach(t=>{
+    const l=document.createElement('label');l.className='ck';
+    const c=document.createElement('input');c.type='checkbox';
+    l.appendChild(c);l.appendChild(document.createTextNode(t));$('cl').appendChild(l);
+  });
+  const pz=$('v-persetujuan'),pd=document.createElement('div');
+  pd.className='panel';pd.id='prod';pd.style.display='none';pz.insertBefore(pd,$('scriptbox'));
+  buildStudio();
+  buildProyek();
+}
+function go(v){
+  flushSave();
+  document.querySelectorAll('.view').forEach(e=>e.classList.remove('on'));
+  document.querySelectorAll('nav button').forEach(e=>e.classList.remove('on'));
+  const name=NAV.find(x=>x[0]===v)[1];
+  $('v-'+(SOON.includes(v)?'soon':v)).classList.add('on');$('n_'+v).classList.add('on');
+  $('title').textContent=name;$('crumb').textContent='AGENSI / '+name.toUpperCase();$('soont').textContent=name+' (segera hadir)';
+  if(v==='proyek'){PID='';$('prj').innerHTML='';renderList()}
+  if(v==='studio')renderStudio();
+  location.hash=v;
+}
+function cards(el){
+  el.innerHTML='';
+  ALL().forEach(a=>{
+    const st=(SS&&SS.status[a.id])||'idle';
+    const lb=(SS&&SS.stage==='error'&&st==='working')?'error':LBL[st];
+    const d=document.createElement('div');d.className='card';
+    d.innerHTML='<div class="ch"><div class="ic"></div><div><div class="cn"></div><div class="cr"></div></div></div><div class="cd"></div><span class="pill"></span>';
+    d.querySelector('.ic').style.background=a.shirt;d.querySelector('.ic').textContent=a.nama[0];
+    d.querySelector('.cn').textContent=a.nama+' · '+a.role;d.querySelector('.cr').textContent=a.work;
+    d.querySelector('.cd').textContent=JOB[a.id]||'';
+    const p=d.querySelector('.pill');p.textContent=lb;p.classList.add(lb);el.appendChild(d);
+  });
+}
+function stats(){
+  if(!SS)return;
+  const all=ALL();
+  const w=all.filter(a=>SS.status[a.id]==='working').length;
+  const items=[['Agen aktif',w+' / '+all.length],['Tahap',STG[SS.stage]||SS.stage],['Proyek tersimpan',nProyek],['Model teks','gemma3:4b (lokal)']];
+  $('stats').innerHTML='';
+  items.forEach(([k,v])=>{
+    const d=document.createElement('div');d.className='stat';
+    const s=document.createElement('small');s.textContent=k;
+    const b=document.createElement('b');b.textContent=v;
+    d.appendChild(s);d.appendChild(b);$('stats').appendChild(d);
+  });
+}
+function ui(){
+  cards($('ag1'));cards($('ag2'));stats();renderProd();renderStudio();
+  const ok=SS&&SS.naskah;
+  $('pz').style.display=ok?'block':'none';$('pz-empty').style.display=ok?'none':'block';
+  const perlu=SS&&SS.stage==='selesai'&&!(SS.prod&&SS.prod.status==='done');
+  $('bd').textContent=perlu?'1':'0';
+}
+/* ===== Proyek Konten: tersimpan permanen di database, ada detail dan aksi ===== */
+const PST={riset:['Riset tren','bekerja'],menunggu_ide:['Menunggu pilihan ide','siap'],menulis:['Menulis naskah','bekerja'],naskah_siap:['Naskah siap','siap'],produksi:['Produksi video','bekerja'],video_siap:['Video siap','selesai'],error:['Error','error'],terhenti:['Terhenti','error'],draft:['Draft','siap']};
+const APR={belum:'Belum ada',ide_menunggu:'Ide menunggu persetujuan',ide_disetujui:'Ide disetujui',naskah_menunggu:'Naskah menunggu persetujuan',naskah_disetujui:'Naskah disetujui',video_menunggu:'Video menunggu persetujuan'};
+const PLAT=['TikTok','YouTube Shorts','Instagram Reels','Facebook Reels'];
+let PID='',PQ={q:'',st:'',ar:'aktif'},pendSave={},saveTmr=null,lastPid='',PREQ=0;
+async function api(u,o){try{const r=await fetch(u,o);let d=null;try{d=await r.json()}catch(e){}return{ok:r.ok,status:r.status,d}}catch(e){return{ok:false,status:0,d:null}}}
+const jsend=(u,b,m)=>api(u,{method:m||'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})});
+const fmt=t=>t?String(t).replace('T',' ').slice(0,16):'';
+function mk(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined&&text!==null)e.textContent=text;return e}
+function pill(status){const p=PST[status]||[status,'siap'];return mk('span','pill '+p[1],p[0])}
+async function hitungProyek(){const r=await api('/api/projects?arsip=aktif');if(r.ok&&Array.isArray(r.d)){nProyek=r.d.length;stats()}}
+function loadProyek(){return renderList()}
+
+function buildProyek(){
+  const st=document.createElement('style');
+  st.textContent=`.ptool{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.ptool input,.ptool select{margin:0;width:auto;flex:1;min-width:150px;background:var(--panel);border:1px solid var(--line);color:var(--tx);border-radius:8px;padding:9px;font:inherit}
+.ptool input{flex:3;min-width:220px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.pc{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;cursor:pointer;display:flex;flex-direction:column;gap:7px}
+.pc:hover{border-color:var(--acc)}.pc.arsip{opacity:.65}
+.pc h3{font-size:15px;margin:0;word-break:break-word}
+.pmeta{color:var(--mut);font-size:12px}
+.pbadge{display:inline-block;font-size:11px;background:var(--line);color:var(--tx);border-radius:6px;padding:2px 7px;margin:0 6px 4px 0}
+.pdet .panel{margin-bottom:14px}
+.pdet .g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:10px}
+.pdet label{display:block;font-size:12px;color:var(--mut);margin-bottom:3px}
+.pdet input,.pdet textarea{width:100%;margin:0;background:var(--bg);border:1px solid var(--line);color:var(--tx);border-radius:8px;padding:9px;font:inherit;font-size:13px}
+.pdet textarea{resize:vertical;min-height:90px}
+.pdet details{margin-top:8px}.pdet summary{cursor:pointer;color:var(--mut);font-size:13px}
+.pdet video{width:100%;max-width:300px;border-radius:12px;background:#000;display:block;margin-bottom:8px}
+.tl{max-height:320px;overflow:auto;font-size:12px}
+.tl div{padding:5px 0;border-bottom:1px solid var(--line);color:var(--mut)}
+.tl b{color:var(--acc);margin-right:6px}.tl i{font-style:normal;color:var(--tx);font-weight:600;margin-right:6px}
+.scr{display:flex;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}
+.scr b{color:var(--acc);flex:none;width:22px}.scr small{display:block;color:var(--mut)}
+button.dng{background:#d64560}
+.psv{font-size:12px;color:var(--mut);align-self:center}.psv.err{color:#ff6b8b}`;
+  document.head.appendChild(st);
+  $('v-proyek').innerHTML='<div id="prj"></div>';
+}
+
+async function renderList(){
+  const root=$('prj');PID='';
+  if(!$('prq')){
+    root.innerHTML='';
+    const t=mk('div','ptool');
+    const q=mk('input');q.id='prq';q.placeholder='Cari proyek (nama, niche, isi naskah, caption)...';q.value=PQ.q;
+    const s=mk('select');s.id='prs';
+    [['','Semua status']].concat(Object.entries(PST).map(([k,v])=>[k,v[0]])).forEach(([v,l])=>{const o=mk('option',null,l);o.value=v;s.appendChild(o)});
+    s.value=PQ.st;
+    const a=mk('select');a.id='pra';
+    [['aktif','Proyek aktif'],['arsip','Diarsipkan'],['semua','Semua']].forEach(([v,l])=>{const o=mk('option',null,l);o.value=v;a.appendChild(o)});
+    a.value=PQ.ar;
+    let tm=null;
+    q.oninput=()=>{PQ.q=q.value;clearTimeout(tm);tm=setTimeout(isiList,250)};
+    s.onchange=()=>{PQ.st=s.value;isiList()};a.onchange=()=>{PQ.ar=a.value;isiList()};
+    t.appendChild(q);t.appendChild(s);t.appendChild(a);t.appendChild(btn('Proyek baru',()=>go('kantor')));
+    root.appendChild(t);
+    const g=mk('div','pgrid');g.id='prl';root.appendChild(g);
+  }
+  await isiList();
+}
+async function isiList(){
+  if(!$('prl'))return;
+  const my=++PREQ;
+  const r=await api('/api/projects?q='+encodeURIComponent(PQ.q)+'&status='+encodeURIComponent(PQ.st)+'&arsip='+PQ.ar);
+  const g=$('prl');if(!g||my!==PREQ)return;
+  g.innerHTML='';
+  if(!r.ok||!Array.isArray(r.d)){g.appendChild(mk('div','mut','Gagal memuat proyek. Pastikan server berjalan.'));return}
+  if(!PQ.q&&!PQ.st&&PQ.ar==='aktif'){nProyek=r.d.length;stats()}
+  if(!r.d.length){g.appendChild(mk('div','mut',(PQ.q||PQ.st||PQ.ar!=='aktif')?'Tidak ada proyek yang cocok.':'Belum ada proyek. Buka Kantor virtual lalu tekan "Mulai riset tren" untuk membuat proyek pertama.'));return}
+  r.d.forEach(p=>g.appendChild(kartuProyek(p)));
+}
+function kartuProyek(p){
+  const c=mk('div','pc'+(p.archived?' arsip':''));
+  const h=mk('div');h.style.cssText='display:flex;justify-content:space-between;gap:8px;align-items:flex-start';
+  h.appendChild(mk('h3',null,p.name||'(tanpa nama)'));h.appendChild(pill(p.status));c.appendChild(h);
+  c.appendChild(mk('div','pmeta',[p.niche,p.platform].filter(Boolean).join(' · ')||'Niche belum diisi'));
+  const b=mk('div');
+  if(p.has_script)b.appendChild(mk('span','pbadge','Naskah'));
+  if(p.scenes)b.appendChild(mk('span','pbadge',p.scenes+' adegan'));
+  if(p.has_video)b.appendChild(mk('span','pbadge','Video'));
+  if(p.schedule)b.appendChild(mk('span','pbadge','Jadwal '+fmt(p.schedule)));
+  if(p.aktif)b.appendChild(mk('span','pbadge','Sedang dibuka'));
+  if(p.archived)b.appendChild(mk('span','pbadge','Arsip'));
+  c.appendChild(b);c.appendChild(mk('div','pmeta','Diperbarui '+fmt(p.updated_at)));
+  c.onclick=()=>renderDetail(p.id);
+  return c;
+}
+
+/* simpan otomatis perubahan di halaman detail */
+function autosave(key,val){
+  pendSave[key]=val;
+  const sv=$('psv');if(sv){sv.className='psv';sv.textContent='Menyimpan...'}
+  clearTimeout(saveTmr);saveTmr=setTimeout(flushSave,700);
+}
+async function flushSave(){
+  clearTimeout(saveTmr);
+  const id=PID;if(!id||!Object.keys(pendSave).length)return;
+  const body=pendSave;pendSave={};
+  const r=await jsend('/api/projects/'+id,body,'PATCH');
+  const sv=$('psv');
+  if(r.ok){if(sv){sv.className='psv';sv.textContent='Tersimpan '+new Date().toLocaleTimeString('id-ID')}}
+  else{pendSave=Object.assign(body,pendSave);if(sv){sv.className='psv err';sv.textContent='Gagal menyimpan. Coba lagi sebentar.'}}
+}
+function fld(label,key,val,type){
+  const w=mk('div');w.appendChild(mk('label',null,label));
+  const i=mk(type==='area'?'textarea':'input');
+  if(type&&type!=='area')i.type=type;
+  i.value=val||'';i.oninput=()=>autosave(key,i.value);
+  w.appendChild(i);return{w,i};
+}
+function panel(judul,ket){const p=mk('div','panel');p.appendChild(mk('div','ah',judul));if(ket)p.appendChild(mk('div','mut',ket));return p}
+
+async function aksiBuka(id,tujuan){
+  await flushSave();
+  const r=await jsend('/api/projects/'+id+'/buka');
+  if(!r.ok){alert((r.d&&r.d.msg)||'Gagal membuka proyek.');return}
+  await tick();go(tujuan);
+}
+async function renderDetail(id){
+  const root=$('prj');PID=id;
+  const r=await api('/api/projects/'+id);
+  if(!r.ok){PID='';alert((r.d&&r.d.msg)||'Proyek tidak ditemukan.');root.innerHTML='';return renderList()}
+  const p=r.d;
+  root.innerHTML='';
+  const wrap=mk('div','pdet');
+  const hd=mk('div','row');hd.style.marginBottom='12px';
+  hd.appendChild(btn('← Semua proyek',async()=>{await flushSave();root.innerHTML='';renderList()},'sec'));
+  hd.appendChild(pill(p.status));if(p.archived)hd.appendChild(mk('span','pbadge','Arsip'));
+  const sv=mk('span','psv','Perubahan tersimpan otomatis');sv.id='psv';hd.appendChild(sv);
+  wrap.appendChild(hd);
+
+  const pi=panel('Info proyek');
+  const g=mk('div','g2');
+  const dl=mk('datalist');dl.id='plat';PLAT.forEach(x=>{const o=mk('option');o.value=x;dl.appendChild(o)});
+  const fn=fld('Nama proyek','name',p.name),fnc=fld('Niche','niche',p.niche),fa=fld('Target audiens','audience',p.audience),fp=fld('Platform','platform',p.platform),fs=fld('Jadwal publikasi','schedule',p.schedule,'datetime-local');
+  fp.i.setAttribute('list','plat');
+  [fn,fnc,fa,fp,fs].forEach(f=>g.appendChild(f.w));pi.appendChild(g);pi.appendChild(dl);
+  const fc=fld('Caption','caption',p.caption,'area');fc.i.style.minHeight='70px';pi.appendChild(fc.w);
+  const fh=fld('Hashtag','hashtags',p.hashtags);fh.w.style.marginTop='10px';pi.appendChild(fh.w);
+  const ap=mk('div','pmeta','Status persetujuan: '+(APR[p.approval_status]||p.approval_status)+' · Dibuat '+fmt(p.created_at)+' · Diperbarui '+fmt(p.updated_at));ap.style.marginTop='10px';pi.appendChild(ap);
+  if(p.error&&(p.status==='error'||p.status==='terhenti'))pi.appendChild(mk('div','pmeta','Catatan error: '+p.error));
+  wrap.appendChild(pi);
+
+  const pr=panel('Ide terpilih dan hasil riset');
+  pr.appendChild(fld('Ide terpilih','selected_idea',p.selected_idea).w);
+  const rd=p.research_data&&typeof p.research_data==='object'?p.research_data:null;
+  if(rd&&rd.rekomendasi){const d=mk('details');d.appendChild(mk('summary',null,'Rekomendasi topik dari tim riset'));const pre=mk('pre',null,rd.rekomendasi);d.appendChild(pre);pr.appendChild(d)}
+  if(rd&&rd.tren){const d=mk('details');d.appendChild(mk('summary',null,'Data tren mentah'));const pre=mk('pre',null,(typeof rd.tren==='string'?rd.tren:JSON.stringify(rd.tren,null,1)).slice(0,6000));d.appendChild(pre);pr.appendChild(d)}
+  if(!rd)pr.appendChild(mk('div','mut','Belum ada data riset.'));
+  wrap.appendChild(pr);
+
+  const pn=panel('Naskah');
+  const fsn=fld('','script',p.script,'area');fsn.i.rows=12;pn.appendChild(fsn.w);
+  if(p.script){const r2=mk('div','row');const a=mk('a','btn','Unduh naskah .md');a.href='/api/projects/'+id+'/naskah';r2.appendChild(a);pn.appendChild(r2)}
+  wrap.appendChild(pn);
+
+  const ps=panel('Storyboard dan karakter',(p.storyboard||[]).length?'Edit adegan di Studio Video.':'Belum ada storyboard. Dibuat otomatis di Studio Video saat naskah siap.');
+  (p.storyboard||[]).forEach((s,i)=>{const row=mk('div','scr');row.appendChild(mk('b',null,String(i+1)));const d=mk('div');d.appendChild(mk('span',null,s.teks));d.appendChild(mk('small',null,s.karakter+' · '+s.visual));row.appendChild(d);ps.appendChild(row)});
+  if(p.script){const r2=mk('div','row');r2.appendChild(btn('Buka di Studio Video',()=>aksiBuka(id,'studio'),'sec'));ps.appendChild(r2)}
+  wrap.appendChild(ps);
+
+  const pv=panel('Hasil video');
+  if(p.video_ada){const v=mk('video');v.controls=true;v.src='/api/projects/'+id+'/video?t='+Date.now();pv.appendChild(v);const a=mk('a','btn','Unduh .mp4');a.href='/api/projects/'+id+'/video?unduh=1';pv.appendChild(a)}
+  else pv.appendChild(mk('div','mut',p.final_video?'Berkas video tidak ditemukan di penyimpanan.':'Video belum dibuat.'));
+  wrap.appendChild(pv);
+
+  const pb=panel('Berkas tersimpan');
+  if(!(p.assets||[]).length)pb.appendChild(mk('div','mut','Belum ada berkas.'));
+  (p.assets||[]).forEach(a=>{const row=mk('div','scr');row.appendChild(mk('b',null,'•'));const d=mk('div');d.appendChild(mk('span',null,a.path));d.appendChild(mk('small',null,a.kind+' · '+fmt(a.created_at)));row.appendChild(d);pb.appendChild(row)});
+  wrap.appendChild(pb);
+
+  const pa=panel('Riwayat aktivitas');const tl=mk('div','tl');
+  (p.activity||[]).slice().reverse().forEach(a=>{const d=mk('div');d.appendChild(mk('b',null,fmt(a.ts)));if(a.agent)d.appendChild(mk('i',null,a.agent));d.appendChild(document.createTextNode(a.message));tl.appendChild(d)});
+  if(!(p.activity||[]).length)tl.appendChild(mk('div',null,'Belum ada aktivitas.'));
+  pa.appendChild(tl);wrap.appendChild(pa);
+
+  const ac=mk('div','row');
+  ac.appendChild(btn('Buka di Pusat persetujuan',()=>aksiBuka(id,'persetujuan')));
+  ac.appendChild(btn('Duplikasi',async()=>{await flushSave();const x=await jsend('/api/projects/'+id+'/duplikat');if(x.ok&&x.d&&x.d.ok){hitungProyek();renderDetail(x.d.id)}else alert('Gagal menduplikasi proyek.')},'sec'));
+  ac.appendChild(btn(p.archived?'Pulihkan dari arsip':'Arsipkan',async()=>{await flushSave();const x=await jsend('/api/projects/'+id+'/arsip',{arsip:!p.archived});if(x.ok){hitungProyek();renderDetail(id)}else alert((x.d&&x.d.msg)||'Gagal mengubah arsip.')},'sec'));
+  ac.appendChild(btn('Hapus proyek',async()=>{
+    if(!confirm('Hapus proyek "'+(p.name||'tanpa nama')+'"?\n\nRiwayat dan data proyek dihapus dari database. Berkas video dan naskahnya dipindahkan ke folder output/_sampah, tidak dihapus permanen.'))return;
+    pendSave={};clearTimeout(saveTmr);
+    const x=await api('/api/projects/'+id+'?konfirmasi=1',{method:'DELETE'});
+    if(x.ok){PID='';hitungProyek();await tick();root.innerHTML='';renderList()}else alert((x.d&&x.d.msg)||'Gagal menghapus proyek.');
+  },'dng'));
+  wrap.appendChild(ac);
+  root.appendChild(wrap);
+}
+async function tick(){try{SS=await (await fetch('/api/state')).json();if(SS.pid!==lastPid){lastPid=SS.pid;hitungProyek()}ui()}catch(e){}}
+
+build();
+go(NAV.some(x=>x[0]===location.hash.slice(1))?location.hash.slice(1):'ringkasan');
+hitungProyek();tick();setInterval(tick,2000);=== static/app.js ===
+const W=1000,H=800;
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+cv.width=W*2;cv.height=H*2;
+const $=id=>document.getElementById(id);
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+
+const AG=[
+{id:'peneliti_tren',nama:'Rika',role:'Peneliti Tren',shirt:'#4da3ff',shirt2:'#3a82cc',hair:'#3b2a20',skin:'#f2c9a0',work:'Menyisir tren'},
+{id:'manajer',nama:'Bimo',role:'Manajer Studio',shirt:'#ffb84d',shirt2:'#cc923a',hair:'#222222',skin:'#e0ac82',work:'Memilih topik'},
+{id:'peneliti_fakta',nama:'Sari',role:'Peneliti Fakta',shirt:'#3ddc97',shirt2:'#2fb077',hair:'#5a2d1b',skin:'#f2c9a0',work:'Mengecek fakta'},
+{id:'penulis',nama:'Dito',role:'Penulis Naskah',shirt:'#c58bff',shirt2:'#9a6ccc',hair:'#1c1c1c',skin:'#d99b73',work:'Menulis naskah'},
+{id:'editor',nama:'Maya',role:'Editor Kualitas',shirt:'#ff6b8b',shirt2:'#cc5570',hair:'#2b1b3a',skin:'#f2c9a0',work:'Menyunting'},
+/* ruang Studio Video (lantai bawah) */
+{id:'voice',nama:'Doni',role:'Voice Over',shirt:'#ffd166',shirt2:'#cca652',hair:'#2a1d12',skin:'#d99b73',work:'Merekam suara',
+  studio:1,kind:'mic',keys:['doni','suara'],dx:150,cheer:{x:320,y:772,dir:1}},
+{id:'video',nama:'Vina',role:'Video Editor',shirt:'#2ee6b0',shirt2:'#23b88d',hair:'#1a1a2e',skin:'#f2c9a0',work:'Merakit video',
+  studio:1,kind:'edit',keys:['vina'],dx:560,cheer:{x:470,y:772,dir:-1}}];
+AG.forEach((a,i)=>{
+  if(a.studio){a.oy=330;a.sx=a.dx-30;}
+  else{a.oy=0;a.dx=100+i*150;a.sx=a.dx-30;}
+  Object.assign(a,{x:a.studio?rnd(300,600):rnd(780,960),y:a.studio?rnd(750,780):rnd(440,500),dir:-1,pose:'stand',ph:rnd(0,6),steps:[],cur:null,w:0,
+    base:'',prev:'idle',st:'idle',talking:false,ct:1,line:'',carry:false,arrived:false});
+});
+const MEET=[{x:370,y:500,dir:1},{x:450,y:488,dir:1},{x:540,y:500,dir:-1},{x:395,y:572,dir:1},{x:510,y:572,dir:-1}];
+const SPOTS=[{x:120,y:470},{x:250,y:520},{x:690,y:480},{x:730,y:550},{x:870,y:455},{x:935,y:480},{x:880,y:412},{x:70,y:540},{x:610,y:455}];
+const SSPOTS=[{x:330,y:765},{x:430,y:775},{x:620,y:772},{x:880,y:770},{x:250,y:775},{x:520,y:765}];
+const DOOR=740;               // x pintu antara kantor dan studio
+const CH_IDLE=['Ngopi dulu yuk','Ada ide apa hari ini?','Semangat belajarnya!','Siap kerja!','Hari ini topik apa ya?'];
+const CH_STUDIO=['Mic sudah dicek.','Suaranya sudah pas?','Tinggal render.','Siap ambil suara!','Visualnya keren nih.'];
+const CH_MEET=['Topik ini seru!','Cocok buat pemula.','Sumbernya perlu dicek.','Hook-nya harus kuat.','Pakai analogi aja?','Setuju!','Jangan janji hasil instan ya.'];
+const CHEER=['Naskahnya jadi!','Mantap!','Yuk dicek bos!'];
+const nextIdx=i=>i===0?1:i===2?3:i===3?4:i===4?5:i===5?6:-1;
+let S=null,prevStage='',T=0,last=performance.now(),confetti_=[];
+
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+function limb(x1,y1,x2,y2,w,col){ctx.strokeStyle=col;ctx.lineWidth=w;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
+function ell(x,y,rx,ry,col){ctx.fillStyle=col;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,6.2832);ctx.fill()}
+function fit(t,mw){if(ctx.measureText(t).width<=mw)return t;while(t.length>1&&ctx.measureText(t+'…').width>mw)t=t.slice(0,-1);return t+'…'}
+
+/* ===== perilaku agent ===== */
+const walkY=a=>432+a.oy;
+// rute lewat pintu bila pindah ruangan (kantor <-> studio)
+function route(fromY,toStudio,carry){
+  const inS=fromY>=620;let r=[];
+  if(toStudio&&!inS)r=[{x:DOOR,y:585},{x:DOOR,y:750}];
+  else if(!toStudio&&inS)r=[{x:DOOR,y:750},{x:DOOR,y:585}];
+  if(carry)r.forEach(s=>s.carry=true);
+  return r;
+}
+function setBase(a,base,pre){
+  a.base=base;a.steps=[];a.cur=null;a.carry=false;a.talking=false;a.line='';
+  const i=AG.indexOf(a);
+  if(pre)a.steps.push(...pre);
+  else if(a.y<415+a.oy&&a.y>=(a.studio?620:0))a.steps.push({x:a.x,y:walkY(a)});
+  const ly=a.steps.length?a.steps[a.steps.length-1].y:a.y;
+  a.steps.push(...route(ly,!!a.studio));
+  if(base==='desk'){a.steps.push({x:a.sx,y:walkY(a)},{x:a.sx,y:392+a.oy,pose:'type',dir:1,wait:1e9});}
+  else if(base==='meet'&&!a.studio){const m=MEET[i];a.steps.push({x:m.x,y:m.y,dir:m.dir,pose:'chat',wait:1e9});}
+  else if(base==='cheer'){const m=a.studio?a.cheer:MEET[i];a.steps.push({x:m.x,y:m.y,dir:m.dir,pose:'cheer',wait:1e9,bubble:pick(CHEER)});}
+}
+function wanderStep(a){
+  const sp=pick(a.studio?SSPOTS:SPOTS);
+  a.steps.push({x:sp.x+rnd(-14,14),y:sp.y+rnd(-10,10),dir:Math.random()<.5?1:-1,pose:Math.random()<.65?'chat':'stand',wait:rnd(4,9)});
+}
+function stepAgent(a,dt){
+  a.ph+=dt;
+  if(!a.cur){
+    if(a.steps.length){a.cur=a.steps.shift();a.w=a.cur.wait||0;a.arrived=false;a.carry=!!a.cur.carry;}
+    else{if(a.base==='wander')wanderStep(a);else if(a.pose==='walk')a.pose='stand';return}
+  }
+  const s=a.cur,dx=s.x-a.x,dy=s.y-a.y,d=Math.hypot(dx,dy);
+  if(d>2){
+    const k=Math.min(1,(s.speed||88)*dt/d);a.x+=dx*k;a.y+=dy*k;
+    if(Math.abs(dx)>1)a.dir=dx>0?1:-1;
+    a.pose='walk';
+  }else{
+    a.x=s.x;a.y=s.y;
+    if(!a.arrived){a.arrived=true;a.line=s.bubble||'';if(s.dir)a.dir=s.dir;a.talking=false;a.ct=rnd(.4,2);}
+    a.pose=s.pose||'stand';
+    if(s.pose==='chat'){
+      a.ct-=dt;
+      if(a.ct<=0){a.talking=!a.talking;a.ct=a.talking?rnd(2.5,4):rnd(1.5,3.5);a.line=a.talking?pick(a.studio?CH_STUDIO:a.base==='meet'?CH_MEET:CH_IDLE):'';}
+      a.pose=a.talking?'talk':'stand';
+    }
+    a.w-=dt;
+    if(a.w<=0){a.cur=null;if(s.carry===false||(!a.steps.length))a.carry=false;}
+  }
+}
+// status karyawan dari server; Doni/Vina dicari lewat beberapa kemungkinan nama kunci
+function stOf(a,s){
+  const m=s.status||{};
+  if(m[a.id]!==undefined)return m[a.id]||'idle';
+  if(a.keys)for(const k of Object.keys(m)){const kk=k.toLowerCase();if(a.keys.some(w=>kk.includes(w)))return m[k]||'idle'}
+  return 'idle';
+}
+function applyState(s){
+  S=s;
+  AG.forEach((a,i)=>{
+    const st=stOf(a,s);
+    let base;
+    if(st==='working')base='desk';
+    else if(a.studio)base=s.stage==='selesai'?'cheer':'wander';
+    else if(s.stage==='selesai')base='cheer';
+    else if(s.stage==='pilih'||st==='done')base='meet';
+    else base='wander';
+    let pre=null;
+    if(a.prev==='working'&&st==='done'){
+      const n=nextIdx(i);
+      if(n>=0){const b=AG[n];
+        pre=[{x:a.x,y:walkY(a),carry:true},
+             ...route(walkY(a),!!b.studio,true),
+             {x:b.dx+10,y:walkY(b),dir:-1,pose:'stand',carry:true,wait:2.4,bubble:'Nih hasilku, '+b.nama+'!'},
+             {x:b.dx+10,y:walkY(b),pose:'stand',carry:false,wait:.3}];}
+    }
+    if(base!==a.base||pre)setBase(a,base,pre);
+    a.prev=st;a.st=st;
+  });
+  if(s.stage==='selesai'&&prevStage!=='selesai')spawnConfetti();
+  prevStage=s.stage;
+}
+function spawnConfetti(){
+  const cols=['#7c8cff','#3ddc97','#ffb84d','#ff6b8b','#c58bff','#4da3ff'];
+  for(let i=0;i<140;i++)confetti_.push({x:rnd(0,W),y:-rnd(0,220),vx:rnd(-30,30),vy:rnd(60,140),c:pick(cols),r:rnd(0,6)});
+}
+
+/* ===== gambar karakter ===== */
+function drawChar(a){
+  const c=ctx,P=a.pose,ph=a.ph,PANT='#2b3050';
+  c.save();c.translate(a.x,a.y);c.scale(a.dir,1);
+  ell(0,2,17,5,'rgba(0,0,0,.28)');
+  const hand=(x,y)=>ell(x,y,3.6,3.6,a.skin);
+  const head=(hx,hy,mo)=>{
+    ell(hx,hy,11,11,a.skin);
+    c.fillStyle=a.hair;c.beginPath();c.arc(hx,hy-1,11.6,Math.PI,2*Math.PI);c.closePath();c.fill();
+    rr(hx-11.6,hy-2,5,11,2);c.fill();
+    ell(hx+5,hy+2,1.7,1.7,'#222');
+    if(mo){ell(hx+6,hy+7,2,2.2,'#7a2b2b')}
+    else{c.strokeStyle='#7a2b2b';c.lineWidth=1.2;c.beginPath();c.moveTo(hx+4,hy+7);c.lineTo(hx+8,hy+7);c.stroke()}
+    if(a.kind){ // headphone
+      c.strokeStyle='#1d1f2e';c.lineWidth=2.6;c.beginPath();c.arc(hx,hy-2,12.6,Math.PI,2*Math.PI);c.stroke();
+      ell(hx-1,hy+1,3.4,5,a.kind==='mic'?'#ff5c7a':'#1d1f2e');
+    }
+  };
+  if(P==='type'){
+    const ty=Math.sin(ph*16)*2,tx=Math.sin(ph*11)*2;
+    limb(0,-24,16,-24,8,PANT);limb(16,-24,16,-2,7,PANT);
+    limb(2,-44,24+tx,-38+ty,5,a.shirt2);hand(24+tx,-38+ty);
+    c.fillStyle=a.shirt;rr(-9,-52,18,30,6);c.fill();
+    head(3,-64+Math.sin(ph*3)*.6,a.kind==='mic'?(Math.sin(ph*13)>0?1:0):0);
+    limb(2,-44,29-tx,-38-ty,5,a.shirt);hand(29-tx,-38-ty);
+  }else{
+    let lA=-3,lB=5,bk=[-3,-27],fr=[5,-27],bob=0,mo=0;
+    if(P==='walk'){const s=Math.sin(ph*10);lA=s*10;lB=-s*10;bob=-Math.abs(Math.cos(ph*10))*2;bk=[-s*9,-28];fr=[s*9,-28];}
+    else if(P==='cheer'){bob=-Math.abs(Math.sin(ph*6))*9;bk=[-12,-74+Math.sin(ph*10)*4];fr=[12,-74-Math.sin(ph*10)*4];mo=1;}
+    else if(P==='talk'){fr=[18+Math.sin(ph*6)*3,-48+Math.sin(ph*8)*5];mo=Math.sin(ph*14)>0?1:0;}
+    else bob=Math.sin(ph*2)*.6;
+    if(a.carry)fr=[15,-36];
+    limb(0,-26+bob,lA,0,7,PANT);limb(0,-26+bob,lB,0,7,PANT);
+    limb(0,-46+bob,bk[0],bk[1]+bob,5,a.shirt2);hand(bk[0],bk[1]+bob);
+    c.fillStyle=a.shirt;rr(-9,-52+bob,18,30,6);c.fill();
+    head(2,-64+bob,mo);
+    limb(0,-46+bob,fr[0],fr[1]+bob,5,a.shirt);hand(fr[0],fr[1]+bob);
+    if(a.carry){c.fillStyle='#fff';rr(fr[0]-3,fr[1]+bob-14,13,17,2);c.fill();
+      c.fillStyle='#9aa0c8';c.fillRect(fr[0]-1,fr[1]+bob-10,9,1.5);c.fillRect(fr[0]-1,fr[1]+bob-6,9,1.5);}
+  }
+  c.restore();
+}
+function bubble(x,y,text){
+  const c=ctx;c.font='600 11px system-ui,sans-serif';
+  const w=Math.min(190,c.measureText(text).width+18),t=fit(text,w-12);
+  c.fillStyle='#fff';rr(x-w/2,y-22,w,22,9);c.fill();
+  c.beginPath();c.moveTo(x-5,y-1);c.lineTo(x+5,y-1);c.lineTo(x,y+6);c.closePath();c.fill();
+  c.fillStyle='#222';c.textAlign='center';c.fillText(t,x,y-7);c.textAlign='start';
+}
+function tagAndBubble(a){
+  const c=ctx;
+  c.font='700 10px system-ui,sans-serif';
+  const w=c.measureText(a.nama).width+26;
+  c.fillStyle=a.shirt;rr(a.x-w/2,a.y-92,w,15,7);c.fill();
+  ell(a.x-w/2+8,a.y-84.5,3,3,a.st==='working'?'#ff9d00':a.st==='done'?'#0a7a4a':'#555a7a');
+  c.fillStyle='#0f1220';c.textAlign='center';c.fillText(a.nama,a.x+4,a.y-81.5);c.textAlign='start';
+  let txt='';
+  if(a.pose==='type')txt=a.work+'.'.repeat(1+Math.floor(a.ph*2)%3);
+  else if(a.line)txt=a.line;
+  if(txt)bubble(a.x,a.y-97,txt);
+}
+
+/* ===== ruangan ===== */
+function boardLines(){
+  const s=S;if(!s)return ['Menyambungkan...'];
+  if(s.stage==='idle')return ['Siap kerja!','Klik "Mulai riset tren"','di panel kanan.'];
+  if(s.stage==='tren')return ['Mencari tren dan ide...','Sumber: web + RSS'];
+  if(s.stage==='pilih'){if(s.topics.length)return s.topics.slice(0,5).map(t=>t.n+'. '+t.teks);return ['Rekomendasi siap.','Pilih topik di panel kanan.'];}
+  if(s.stage==='naskah')return ['Topik terpilih:',s.topik,'Riset > Naskah > Review'];
+  if(s.stage==='selesai')return ['Naskah selesai!',s.topik,'Cek checklist, lalu upload.'];
+  return ['Ada error. Cek panel kanan.'];
+}
+function drawRoom(t){
+  const c=ctx;
+  let g=c.createLinearGradient(0,0,0,230);g.addColorStop(0,'#1b2040');g.addColorStop(1,'#252c52');
+  c.fillStyle=g;c.fillRect(0,0,W,230);
+  c.fillStyle='#151830';c.fillRect(0,226,W,7);
+  for(let y=233,i=0;y<600;y+=36,i++){c.fillStyle=i%2?'#262b47':'#2a3050';c.fillRect(0,y,W,36)}
+  // jendela
+  [[40,40],[790,40]].forEach(([wx,wy],k)=>{
+    c.save();c.beginPath();c.rect(wx,wy,170,130);c.clip();
+    const sg=c.createLinearGradient(0,wy,0,wy+130);sg.addColorStop(0,'#1c2b66');sg.addColorStop(1,'#ff9e7a');
+    c.fillStyle=sg;c.fillRect(wx,wy,170,130);
+    for(let j=0;j<3;j++){const cx=((t*7+j*80+k*40)%250)-40+wx;
+      ell(cx,wy+40+j*25,28,9,'rgba(255,255,255,.55)');ell(cx+18,wy+34+j*25,18,8,'rgba(255,255,255,.55)');}
+    c.restore();
+    c.strokeStyle='#3a4066';c.lineWidth=6;c.strokeRect(wx,wy,170,130);
+    c.lineWidth=3;c.beginPath();c.moveTo(wx+85,wy);c.lineTo(wx+85,wy+130);c.moveTo(wx,wy+65);c.lineTo(wx+170,wy+65);c.stroke();
+  });
+  // papan tulis
+  c.fillStyle='#f4f6ff';rr(330,32,340,176,6);c.fill();
+  c.strokeStyle='#8a90b2';c.lineWidth=6;rr(330,32,340,176,6);c.stroke();
+  c.fillStyle='#8a90b2';c.fillRect(380,208,240,7);
+  c.fillStyle='#4a56d6';c.font='700 13px system-ui,sans-serif';c.fillText('PAPAN IDE',346,56);
+  c.fillStyle='#222';c.font='600 12px system-ui,sans-serif';
+  boardLines().forEach((l,i)=>c.fillText(fit(String(l),308),346,86+i*25));
+  if(S&&S.stage==='tren'){c.strokeStyle='#4a56d6';c.lineWidth=2;c.beginPath();
+    for(let i=0;i<30;i++){const x=346+i*10;c.lineTo(x,150+Math.sin(t*3+i*.7)*6)}c.stroke();}
+  // jam
+  ell(740,75,27,27,'#f4f6ff');c.strokeStyle='#8a90b2';c.lineWidth=4;c.beginPath();c.arc(740,75,27,0,6.2832);c.stroke();
+  const d=new Date(),hh=(d.getHours()%12+d.getMinutes()/60)/12*6.2832,mm=d.getMinutes()/60*6.2832;
+  limb(740,75,740+Math.sin(hh)*14,75-Math.cos(hh)*14,3,'#222');limb(740,75,740+Math.sin(mm)*21,75-Math.cos(mm)*21,2,'#222');
+  // counter kopi
+  c.fillStyle='#c9b8a0';c.fillRect(815,300,170,10);c.fillStyle='#5a4636';c.fillRect(820,310,160,64);
+  c.fillStyle='#333';rr(850,264,32,36,4);c.fill();c.fillStyle='#ff5555';c.fillRect(858,272,6,4);
+  c.fillStyle='#fff';c.fillRect(930,288,10,12);c.fillRect(950,288,10,12);
+  c.fillStyle='#d9c3a8';c.font='600 9px system-ui,sans-serif';c.fillText('KOPI',885,345);
+  // tanaman
+  c.fillStyle='#8a5a3a';rr(20,372,26,26,4);c.fill();
+  ell(33,358,7,18,'#2f9e6a');ell(24,362,6,14,'#37b57a');ell(42,362,6,14,'#37b57a');
+  // karpet
+  ell(450,538,205,62,'#2f3560');
+  drawStudio(t);
+}
+/* ===== Studio Video (ruang Doni & Vina) ===== */
+function drawStudio(t){
+  const c=ctx,Y=596;
+  // lantai kayu gelap
+  for(let y=690,i=0;y<H;y+=36,i++){c.fillStyle=i%2?'#241f38':'#282340';c.fillRect(0,y,W,36)}
+  // dinding
+  const g=c.createLinearGradient(0,Y,0,690);g.addColorStop(0,'#141830');g.addColorStop(1,'#1c2142');
+  c.fillStyle=g;c.fillRect(0,Y,W,94);
+  c.fillStyle='#0d1020';c.fillRect(0,Y,W,8);
+  c.fillStyle='#2e3560';c.fillRect(0,688,W,5);
+  // pintu (lantai kantor menerus ke studio)
+  c.fillStyle='#2a3050';c.fillRect(DOOR-40,Y,80,94);
+  c.strokeStyle='#4a5288';c.lineWidth=4;c.strokeRect(DOOR-40,Y+8,80,82);
+  // lampu ON AIR
+  const live=AG.some(a=>a.studio&&a.st==='working');
+  if(live){c.shadowColor='#ff3b4e';c.shadowBlur=16}
+  c.fillStyle=live?'#ff3b4e':'#3a2230';rr(DOOR-30,Y+10,60,20,5);c.fill();c.shadowBlur=0;
+  c.fillStyle=live?'#fff':'#6a4a58';c.font='800 11px system-ui,sans-serif';c.textAlign='center';c.fillText('ON AIR',DOOR,Y+24);c.textAlign='start';
+  // panel akustik di belakang booth Doni
+  for(let r=0;r<3;r++)for(let k=0;k<9;k++){
+    c.fillStyle=(r+k)%2?'#26365a':'#2d4268';rr(104+k*21,616+r*22,18,19,3);c.fill();
+  }
+  c.fillStyle='#8a90b2';c.font='700 9px system-ui,sans-serif';c.fillText('BOOTH REKAM',106,613);
+  // neon nama studio
+  c.save();c.shadowColor='#2ee6b0';c.shadowBlur=14;c.fillStyle='#2ee6b0';c.font='800 16px system-ui,sans-serif';
+  c.fillText('STUDIO VIDEO',330,650);c.restore();
+  c.fillStyle='#5a6196';c.font='600 10px system-ui,sans-serif';c.fillText('Suara  >  Visual  >  Render',332,668);
+  // label ruang edit + potongan film
+  c.fillStyle='#8a90b2';c.font='700 9px system-ui,sans-serif';c.fillText('RUANG EDIT',540,613);
+  c.fillStyle='#10132a';rr(536,620,150,14,2);c.fill();
+  for(let k=0;k<14;k++){c.fillStyle='#2e3560';c.fillRect(540+k*10.5,623,6,8)}
+  // karpet studio
+  ell(460,752,235,30,'#262c52');
+  // tripod kamera + ring light
+  c.strokeStyle='#4a5288';c.lineWidth=3;
+  c.beginPath();c.moveTo(880,716);c.lineTo(862,786);c.moveTo(880,716);c.lineTo(898,786);c.moveTo(880,716);c.lineTo(880,788);c.stroke();
+  c.strokeStyle='#fff2c6';c.lineWidth=6;c.beginPath();c.arc(880,690,23,0,6.2832);c.stroke();
+  c.fillStyle='#10132a';rr(870,683,20,14,3);c.fill();ell(880,690,4,4,live?'#ff3b4e':'#3a4066');
+}
+function drawChair(a){
+  const c=ctx;c.save();c.translate(0,a.oy);
+  c.fillStyle='#3a4066';c.fillRect(a.sx-14,368,24,7);c.fillRect(a.sx-17,334,5,40);c.fillRect(a.sx-4,375,4,18);
+  c.restore();
+}
+function drawDesk(a,t){
+  const c=ctx,x=a.dx;
+  c.save();c.translate(0,a.oy);
+  c.fillStyle='#9a7656';c.fillRect(x-18,355,110,7);
+  c.fillStyle='#6b4f3a';c.fillRect(x-14,362,102,30);
+  c.fillStyle='#d9c3a8';c.font='600 9px system-ui,sans-serif';c.textAlign='center';c.fillText(a.role,x+37,381);c.textAlign='start';
+  c.fillStyle='#2b3050';c.fillRect(x-6,352,26,3);
+  c.fillStyle='#3a4066';c.fillRect(x+53,348,8,6);c.fillRect(x+46,353,24,3);
+  const wide=a.kind==='edit',mw=wide?84:46,mx=wide?x+8:x+34,my=314;
+  if(a.st==='working'){c.shadowColor=a.shirt;c.shadowBlur=16}
+  c.fillStyle='#0b0e1a';c.fillRect(mx,my,mw,34);
+  c.shadowBlur=0;
+  c.strokeStyle=a.st==='working'?a.shirt:(a.st==='done'?'#3ddc97':'#3a4066');c.lineWidth=2.5;c.strokeRect(mx,my,mw,34);
+  if(a.st==='working'){
+    c.fillStyle=a.shirt;c.globalAlpha=.85;
+    if(a.kind==='mic'){ // gelombang suara
+      for(let k=0;k<9;k++){const h=3+Math.abs(Math.sin(t*7+k*1.3))*20;c.fillRect(mx+5+k*4.5,my+17-h/2,3,h)}
+    }else if(a.kind==='edit'){ // timeline + playhead
+      const rows=[[6,30,'#7c8cff'],[34,22,'#ffb84d'],[60,16,'#ff6b8b']];
+      for(let j=0;j<3;j++){const y=my+6+j*9;
+        c.fillStyle=rows[j][2];c.fillRect(mx+5,y,rows[j][1]+10,6);
+        c.fillRect(mx+5+rows[j][1]+14,y,24-j*5,6);}
+      c.fillStyle='#fff';c.fillRect(mx+5+((t*22)%(mw-12)),my+3,1.6,28);
+    }else{
+      for(let j=0;j<6;j++){c.fillRect(mx+5,my+5+j*5,10+((Math.sin(t*3+j*1.7)+1)/2)*24,2.5)}
+    }
+    c.globalAlpha=1;
+  }
+  else if(a.st==='done'){c.strokeStyle='#3ddc97';c.lineWidth=3;c.beginPath();c.moveTo(mx+mw/2-8,my+18);c.lineTo(mx+mw/2,my+26);c.lineTo(mx+mw/2+13,my+10);c.stroke();}
+  else{c.fillStyle='#232845';for(let j=0;j<3;j++)c.fillRect(mx+5,my+7+j*8,mw-18-j*5,3)}
+  if(a.kind==='mic'){ // mikrofon + pop filter di depan Doni
+    c.strokeStyle='#8a90b2';c.lineWidth=2.5;c.beginPath();c.moveTo(x+2,355);c.lineTo(x+2,338);c.stroke();
+    c.fillStyle='#10132a';c.beginPath();c.arc(x+2,332,7.5,0,6.2832);c.fill();
+    c.strokeStyle=a.st==='working'?'#ff5c7a':'#5a6196';c.lineWidth=2;c.stroke();
+  }
+  c.restore();
+}
+function drawTable(){
+  const c=ctx,x=450,y=528;
+  ell(x,y+30,120,20,'rgba(0,0,0,.25)');
+  c.fillStyle='#4a3626';c.fillRect(x-62,y+8,10,28);c.fillRect(x+52,y+8,10,28);
+  ell(x,y+10,112,30,'#6b4f3a');ell(x,y,112,30,'#9a7656');
+  c.fillStyle='#fff';rr(x-40,y-8,22,15,2);c.fill();rr(x+14,y-4,22,15,2);c.fill();
+  ell(x+70,y-6,5,3,'#fff');
+}
+function drawSofa(){
+  const c=ctx;
+  c.fillStyle='#4b3f7a';rr(822,515,156,42,10);c.fill();
+  c.fillStyle='#5a4d92';rr(814,540,172,30,10);c.fill();
+  c.fillStyle='#4b3f7a';rr(808,522,22,50,8);c.fill();rr(970,522,22,50,8);c.fill();
+}
+
+/* ===== loop gambar ===== */
+function draw(t){
+  const c=ctx;c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,W,H);
+  drawRoom(t);
+  AG.forEach(drawChair);
+  const seated=a=>a.pose==='type'&&Math.abs(a.y-(392+a.oy))<3;
+  AG.filter(seated).forEach(drawChar);
+  AG.forEach(a=>drawDesk(a,t));
+  const items=AG.filter(a=>!seated(a)).map(a=>({y:a.y,f:()=>drawChar(a)}));
+  items.push({y:528,f:drawTable},{y:570,f:drawSofa});
+  items.sort((p,q)=>p.y-q.y).forEach(i=>i.f());
+  confetti_.forEach(p=>{c.save();c.translate(p.x,p.y);c.rotate(p.r+T*4);c.fillStyle=p.c;c.fillRect(-3,-2,6,4);c.restore()});
+  AG.forEach(tagAndBubble);
+}
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;
+  AG.forEach(a=>stepAgent(a,dt));
+  confetti_.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=60*dt});
+  confetti_=confetti_.filter(p=>p.y<H+10);
+  draw(T);requestAnimationFrame(frame);
+}
+
+/* ===== panel kanan ===== */
+const STEPS=['Riset Tren','Pilih Topik','Riset Fakta','Naskah','Review','Selesai'];
+let lastSig='',mulai=0,sedang=false;
+function btn(t,fn,cls){const b=document.createElement('button');b.textContent=t;if(cls)b.className=cls;b.onclick=fn;return b}
+function txt(t,cls){const e=document.createElement('div');e.className=cls||'';e.textContent=t;return e}
+async function post(u,b){await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})});poll()}
+function renderPipe(s){
+  let cur=-1;
+  if(s.stage==='tren')cur=0;else if(s.stage==='pilih')cur=1;
+  else if(s.stage==='naskah'){cur=2;if(s.status.penulis==='working')cur=3;if(s.status.editor==='working')cur=4}
+  else if(s.stage==='selesai')cur=6;
+  $('pipe').innerHTML='';
+  STEPS.forEach((n,i)=>$('pipe').appendChild(txt(n,'step'+(i<cur?' done':i===cur?' on':''))));
+}
+function renderAction(s){
+  const sig=s.stage+'|'+s.topics.length+'|'+s.naskah.length+'|'+s.error;
+  if(sig===lastSig)return;lastSig=sig;
+  const p=$('action');p.innerHTML='';
+  if(s.stage==='idle'){
+    p.appendChild(txt('Siap bekerja','ah'));
+    p.appendChild(txt('Tim akan riset tren, memberi 5 rekomendasi topik, lalu kamu yang pilih.','mut'));
+    p.appendChild(btn('Mulai riset tren',()=>post('/api/mulai')));
+  }else if(s.stage==='tren'||s.stage==='naskah'){
+    p.appendChild(txt('Tim sedang bekerja','ah'));
+    p.appendChild(txt('Model berjalan di CPU, jadi bisa makan belasan menit. Tenang, jangan ditutup.','mut'));
+  }else if(s.stage==='pilih'){
+    p.appendChild(txt('Pilih topik untuk video berikutnya','ah'));
+    s.topics.forEach(t=>p.appendChild(btn(t.n+'. '+t.teks,()=>post('/api/pilih',{pilihan:String(t.n)}),'topic')));
+    if(!s.topics.length){const pre=document.createElement('pre');pre.textContent=s.rekomendasi;p.appendChild(pre)}
+    const inp=document.createElement('input');inp.placeholder='Atau ketik topikmu sendiri...';p.appendChild(inp);
+    p.appendChild(btn('Pakai topikku',()=>{if(inp.value.trim())post('/api/pilih',{pilihan:inp.value})},'sec'));
+  }else if(s.stage==='selesai'){
+    p.appendChild(txt('Naskah siap dicek','ah'));
+    p.appendChild(txt('Baca naskah di bawah dan centang checklist-nya sebelum kamu upload sendiri.','mut'));
+    p.appendChild(btn('Buat topik lain',()=>post('/api/mulai'),'sec'));
+  }else if(s.stage==='error'){
+    p.appendChild(txt('Ada error','ah'));p.appendChild(txt(s.error,'mut'));
+    p.appendChild(btn('Coba lagi',()=>post('/api/mulai')));
+  }
+  const box=$('scriptbox');
+  if(s.naskah){
+    box.style.display='block';$('script').textContent=s.naskah;
+    const r=$('scriptbtns');r.innerHTML='';
+    r.appendChild(btn('Salin naskah',e=>{navigator.clipboard.writeText(s.naskah);e.target.textContent='Tersalin'},'sec'));
+    const a=document.createElement('a');a.className='btn';a.href='/api/unduh';a.textContent='Unduh .md';r.appendChild(a);
+  }else box.style.display='none';
+}
+function renderUI(s){
+  mulai=s.mulai;sedang=s.sedang;
+  renderPipe(s);renderAction(s);
+  const l=$('log');l.innerHTML='';
+  s.log.forEach(x=>{const e=document.createElement('div');const b=document.createElement('b');b.textContent=x.t;e.appendChild(b);e.appendChild(document.createTextNode(x.m));l.appendChild(e)});
+  l.scrollTop=l.scrollHeight;
+}
+async function poll(){try{const s=await (await fetch('/api/state')).json();applyState(s);renderUI(s)}catch(e){}}
+setInterval(()=>{if(sedang&&mulai){const t=Math.floor(Date.now()/1000-mulai);$('timer').textContent='Berjalan '+Math.floor(t/60)+'m '+(t%60)+'s'}else $('timer').textContent=''},1000);
+poll();setInterval(poll,1500);requestAnimationFrame(frame);

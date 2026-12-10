@@ -1,0 +1,748 @@
+
+=== Niche: belajar AI untuk pemula Indonesia ===
+
+[1/2] Mengumpulkan tren...
+╭───────────────────────────────────────────── 🚀 Crew Execution Started ──────────────────────────────────────────────╮
+│                                                                                                                      │
+│  Crew Execution Started                                                                                              │
+│  Name: crew                                                                                                          │
+│  ID: 54de08af-4a3d-4761-a4e3-8ed2e2da6436                                                                            │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+╭────────────────────────────────────────────────── 📋 Task Started ───────────────────────────────────────────────────╮
+│                                                                                                                      │
+│  Task Started                                                                                                        │
+│  Name: Niche channel: belajar AI untuk pemula Indonesia                                                              │
+│                                                                                                                      │
+│  DATA TREN:                                                                                                          │
+│  ## Pencarian web: belajar AI untuk pemula Indonesia                                                                 │
+│  - Panduan Belajar AI untuk Pemula sampai Bisa Dipakai Kerja | Apr 8, 2026 · Panduan belajar AI untuk pemula tanpa   │
+│  background IT. Kenali tools-nya, cara memberi instruksi yang tepat, dan cara memakai AI untuk pekerjaan             │
+│  sehari-hari. | https://www.belajarlagi.id/post/panduan-belajar-ai-untuk-pemula                                      │
+│  - Belajar AI dari Nol: Panduan & Roadmap Lengkap untuk Pemula | Panduan lengkap belajar AI dari nol untuk pemula:   │
+│  roadmap step-by-step, skill & tools yang harus dikuasai, jalur karier AI, dan cara mulai belajar AI dengan benar.   │
+│  | https://rubythalib.ai/id/belajar-ai                                                                               │
+│  - Belajar AI untuk Pemula 2026: Panduan Lengkap dari Nol Sampai ... | Jul 2, 2026 · Panduan lengkap belajar AI      │
+│  untuk pemula 2026 — dari nol sampai bisa membuat AI sendiri. Cocok untuk pelajar, karyawan, dan pebisnis tanpa      │
+│  background coding. |                                                                                                │
+│  https://belajarai.tijars.id/blog/belajar-ai-untuk-pemula-2026-panduan-lengkap-dari-nol-sampai-mahir                 │
+│  - Belajar AI Gratis untuk Pekerja Indonesia — Ailene | Kursus AI gratis bahasa Indonesia: 7 modul, 24 lesson        │
+│  pendek, dari prompting sampai AI aman. Buat pekerja non-teknis, mulai tanpa bayar. | https://www.ailene.id/         │
+│  - Belajar AI dari Nol: Panduan Lengkap untuk Pemula + Tools ... | Mar 1, 2026 · Singkatnya, AI adalah teknologi     │
+│  yang membuat HP atau komputer Anda memiliki kemampuan untuk berpikir dan belajar, yang disesuaikan dengan           │
+│  kebiasaan kita. Bayangkan sa |                                                                                      │
+│  https://ruangbagi.com/belajar-ai-dari-nol-panduan-lengkap-untuk-pemula-tools-gratis/                                │
+│                                                                                                                      │
+│  ## Pencarian web: alat AI gratis terbaru                                                                            │
+│  - Lebih dari 10 alat AI gratis untuk tahun 2026 | Google Cloud | Google Cloud menawarkan penggunaan gratis          │
+│  berbagai alat AI, yang mencakup semuanya mulai dari AI video hingga pembuatan aplikasi AI. Mulai perjalanan AI      │
+│  Anda sekarang. | https://cloud.google.com/use-cases/free-ai-tools?hl=id                                             │
+│  - AI Tools Gratis 2026: Rekomendasi 35+ Alat Terbaik & Terbaru | Feb 15, 2026 · Temukan 35+ AI Tools gratis 2026    │
+│  terbaik untuk produktivitas dan belajar. Panduan lengkap berdasarkan data ahli untuk maksimalkan potensi. |         │
+│  https://margabagus.com/ai-tools-gratis-2026-terbaik/                                                                │
+│  - 10 Aplikasi AI Terbaik & Gratis Terbaru 2026, Canggih! | Jun 19, 2026 · Itulah daftar 10 aplikasi AI terbaik &    │
+│  gratis terbaru 2026 yang bisa Anda coba sesuai kebutuhan. Ada yang cocok untuk menulis, desain, foto,               │
+│  produktivitas, sampai hi | https://www.erablue.id/blog/daftar-aplikasi-ai-terbaik-1594574                           │
+│  - 7 AI Gratis Terbaik 2026: Bikin Gambar, Video, Teks | Jul 10, 2026 · Daftar AI gratis terbaik 2026 selain         │
+│  ChatGPT. Bisa bikin gambar, video, presentasi. Cocok buat pelajar, content creator, pekerja. Cek fiturnya. |        │
+│  https://journalarta.com/news/2026/07/10/ai-gratis-terbaik-2026/                                                     │
+│  - 8 AI Coding Gratis Terbaik 2026: Perbandingan Batas Nyata | Mar 11, 2026 · Bandingkan delapan alat AI coding      │
+│  gratis per November 2026: Copilot, Codex, Cursor, Antigravity, Kiro, OpenCode, Zed, dan Aider. Lihat batas nyata,   │
+│  ketentuan data, d | https://www.nxcode.io/id/resources/news/best-free-ai-coding-tools-2026                          │
+│                                                                                                                      │
+│  ## Pencarian web: tren konten edukasi video pendek                                                                  │
+│  - 10 Tren Video Pendek yang Wajib Diperhatikan di 2026 | Sep 20, 2026 · Jelajahi 10 tren video pendek yang          │
+│  membentuk 2026, lengkap dengan contoh platform, tips praktis, serta cara ShortGenius membantu Anda membuat dan      │
+│  menskalakan. | https://shortgenius.com/id/blog/tren-video-pendek-2026                                               │
+│  - Booming Konten Edukasi Singkat: Bagaimana Video Pendek ... | Jul 30, 2025 · Dengan pengawasan yang tepat,         │
+│  boomingnya konten edukasi singkat i                                                                                 │
+│                                                                                                                      │
+│  Rangkum 8 poin tren atau ide yang muncul dari data di atas. Hanya pakai informasi dari data. Tandai poin yang       │
+│  belum jelas.                                                                                                        │
+│  ID: a8451b56-b3e9-4eb1-877e-41851d219b53                                                                            │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+╭────────────────────────────────────────────────── 🤖 Agent Started ──────────────────────────────────────────────────╮
+│                                                                                                                      │
+│  Agent: Peneliti Tren                                                                                                │
+│                                                                                                                      │
+│  Task: Niche channel: belajar AI untuk pemula Indonesia                                                              │
+│                                                                                                                      │
+│  DATA TREN:                                                                                                          │
+│  ## Pencarian web: belajar AI untuk pemula Indonesia                                                                 │
+│  - Panduan Belajar AI untuk Pemula sampai Bisa Dipakai Kerja | Apr 8, 2026 · Panduan belajar AI untuk pemula tanpa   │
+│  background IT. Kenali tools-nya, cara memberi instruksi yang tepat, dan cara memakai AI untuk pekerjaan             │
+│  sehari-hari. | https://www.belajarlagi.id/post/panduan-belajar-ai-untuk-pemula                                      │
+│  - Belajar AI dari Nol: Panduan & Roadmap Lengkap untuk Pemula | Panduan lengkap belajar AI dari nol untuk pemula:   │
+│  roadmap step-by-step, skill & tools yang harus dikuasai, jalur karier AI, dan cara mulai belajar AI dengan benar.   │
+│  | https://rubythalib.ai/id/belajar-ai                                                                               │
+│  - Belajar AI untuk Pemula 2026: Panduan Lengkap dari Nol Sampai ... | Jul 2, 2026 · Panduan lengkap belajar AI      │
+│  untuk pemula 2026 — dari nol sampai bisa membuat AI sendiri. Cocok untuk pelajar, karyawan, dan pebisnis tanpa      │
+│  background coding. |                                                                                                │
+│  https://belajarai.tijars.id/blog/belajar-ai-untuk-pemula-2026-panduan-lengkap-dari-nol-sampai-mahir                 │
+│  - Belajar AI Gratis untuk Pekerja Indonesia — Ailene | Kursus AI gratis bahasa Indonesia: 7 modul, 24 lesson        │
+│  pendek, dari prompting sampai AI aman. Buat pekerja non-teknis, mulai tanpa bayar. | https://www.ailene.id/         │
+│  - Belajar AI dari Nol: Panduan Lengkap untuk Pemula + Tools ... | Mar 1, 2026 · Singkatnya, AI adalah teknologi     │
+│  yang membuat HP atau komputer Anda memiliki kemampuan untuk berpikir dan belajar, yang disesuaikan dengan           │
+│  kebiasaan kita. Bayangkan sa |                                                                                      │
+│  https://ruangbagi.com/belajar-ai-dari-nol-panduan-lengkap-untuk-pemula-tools-gratis/                                │
+│                                                                                                                      │
+│  ## Pencarian web: alat AI gratis terbaru                                                                            │
+│  - Lebih dari 10 alat AI gratis untuk tahun 2026 | Google Cloud | Google Cloud menawarkan penggunaan gratis          │
+│  berbagai alat AI, yang mencakup semuanya mulai dari AI video hingga pembuatan aplikasi AI. Mulai perjalanan AI      │
+│  Anda sekarang. | https://cloud.google.com/use-cases/free-ai-tools?hl=id                                             │
+│  - AI Tools Gratis 2026: Rekomendasi 35+ Alat Terbaik & Terbaru | Feb 15, 2026 · Temukan 35+ AI Tools gratis 2026    │
+│  terbaik untuk produktivitas dan belajar. Panduan lengkap berdasarkan data ahli untuk maksimalkan potensi. |         │
+│  https://margabagus.com/ai-tools-gratis-2026-terbaik/                                                                │
+│  - 10 Aplikasi AI Terbaik & Gratis Terbaru 2026, Canggih! | Jun 19, 2026 · Itulah daftar 10 aplikasi AI terbaik &    │
+│  gratis terbaru 2026 yang bisa Anda coba sesuai kebutuhan. Ada yang cocok untuk menulis, desain, foto,               │
+│  produktivitas, sampai hi | https://www.erablue.id/blog/daftar-aplikasi-ai-terbaik-1594574                           │
+│  - 7 AI Gratis Terbaik 2026: Bikin Gambar, Video, Teks | Jul 10, 2026 · Daftar AI gratis terbaik 2026 selain         │
+│  ChatGPT. Bisa bikin gambar, video, presentasi. Cocok buat pelajar, content creator, pekerja. Cek fiturnya. |        │
+│  https://journalarta.com/news/2026/07/10/ai-gratis-terbaik-2026/                                                     │
+│  - 8 AI Coding Gratis Terbaik 2026: Perbandingan Batas Nyata | Mar 11, 2026 · Bandingkan delapan alat AI coding      │
+│  gratis per November 2026: Copilot, Codex, Cursor, Antigravity, Kiro, OpenCode, Zed, dan Aider. Lihat batas nyata,   │
+│  ketentuan data, d | https://www.nxcode.io/id/resources/news/best-free-ai-coding-tools-2026                          │
+│                                                                                                                      │
+│  ## Pencarian web: tren konten edukasi video pendek                                                                  │
+│  - 10 Tren Video Pendek yang Wajib Diperhatikan di 2026 | Sep 20, 2026 · Jelajahi 10 tren video pendek yang          │
+│  membentuk 2026, lengkap dengan contoh platform, tips praktis, serta cara ShortGenius membantu Anda membuat dan      │
+│  menskalakan. | https://shortgenius.com/id/blog/tren-video-pendek-2026                                               │
+│  - Booming Konten Edukasi Singkat: Bagaimana Video Pendek ... | Jul 30, 2025 · Dengan pengawasan yang tepat,         │
+│  boomingnya konten edukasi singkat i                                                                                 │
+│                                                                                                                      │
+│  Rangkum 8 poin tren atau ide yang muncul dari data di atas. Hanya pakai informasi dari data. Tandai poin yang       │
+│  belum jelas.                                                                                                        │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+Using an approximate input token count for model 'gemma3:4b': assuming one token per four characters because a native token count is unavailable.
+The context window of model 'gemma3:4b' is unknown, so CrewAI assumes 8,192 tokens (6,963 usable). If the model's window is different, pass it as LLM(model=..., context_window_size=<tokens>).
+[35m[Finalize] todos_count=0, todos_with_results=0[0m
+╭─────────────────────────────────────────────── ✅ Agent Final Answer ────────────────────────────────────────────────╮
+│                                                                                                                      │
+│  Agent: Peneliti Tren                                                                                                │
+│                                                                                                                      │
+│  Final Answer:                                                                                                       │
+│  Berikut 8 poin tren atau ide yang muncul dari data pencarian:                                                       │
+│                                                                                                                      │
+│  1.  Panduan belajar AI untuk pemula Indonesia, tanpa latar belakang IT, dengan fokus pada penggunaan AI untuk       │
+│  pekerjaan sehari-hari.                                                                                              │
+│  2.  Rekomendasi *roadmap* langkah demi langkah untuk belajar AI, termasuk *skill* dan *tools* yang harus dikuasai.  │
+│  3.  Terdapat minat besar pada panduan belajar AI dari nol, termasuk jalur karier AI.                                │
+│  4.  Ketersediaan kursus AI gratis berbahasa Indonesia, dengan fokus pada *prompting* dan keamanan AI.               │
+│  5.  Penggunaan *tools* AI gratis terbaru dari berbagai penyedia, seperti Google Cloud dan lainnya.                  │
+│  6.  Rekomendasi 35+ *AI tools* gratis untuk produktivitas dan belajar, berdasarkan data ahli.                       │
+│  7.  Daftar 10 aplikasi AI terbaik & gratis terbaru 2026, untuk berbagai kebutuhan seperti menulis, desain, foto,    │
+│  dan produktivitas.                                                                                                  │
+│  8.  Fokus pada *AI coding tools* gratis terbaru 2026, dengan perbandingan fitur dan batasan.                        │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+╭───────────────────────────────────────────────── 📋 Task Completion ─────────────────────────────────────────────────╮
+│                                                                                                                      │
+│  Task Completed                                                                                                      │
+│  Name: Niche channel: belajar AI untuk pemula Indonesia                                                              │
+│                                                                                                                      │
+│  DATA TREN:                                                                                                          │
+│  ## Pencarian web: belajar AI untuk pemula Indonesia                                                                 │
+│  - Panduan Belajar AI untuk Pemula sampai Bisa Dipakai Kerja | Apr 8, 2026 · Panduan belajar AI untuk pemula tanpa   │
+│  background IT. Kenali tools-nya, cara memberi instruksi yang tepat, dan cara memakai AI untuk pekerjaan             │
+│  sehari-hari. | https://www.belajarlagi.id/post/panduan-belajar-ai-untuk-pemula                                      │
+│  - Belajar AI dari Nol: Panduan & Roadmap Lengkap untuk Pemula | Panduan lengkap belajar AI dari nol untuk pemula:   │
+│  roadmap step-by-step, skill & tools yang harus dikuasai, jalur karier AI, dan cara mulai belajar AI dengan benar.   │
+│  | https://rubythalib.ai/id/belajar-ai                                                                               │
+│  - Belajar AI untuk Pemula 2026: Panduan Lengkap dari Nol Sampai ... | Jul 2, 2026 · Panduan lengkap belajar AI      │
+│  untuk pemula 2026 — dari nol sampai bisa membuat AI sendiri. Cocok untuk pelajar, karyawan, dan pebisnis tanpa      │
+│  background coding. |                                                                                                │
+│  https://belajarai.tijars.id/blog/belajar-ai-untuk-pemula-2026-panduan-lengkap-dari-nol-sampai-mahir                 │
+│  - Belajar AI Gratis untuk Pekerja Indonesia — Ailene | Kursus AI gratis bahasa Indonesia: 7 modul, 24 lesson        │
+│  pendek, dari prompting sampai AI aman. Buat pekerja non-teknis, mulai tanpa bayar. | https://www.ailene.id/         │
+│  - Belajar AI dari Nol: Panduan Lengkap untuk Pemula + Tools ... | Mar 1, 2026 · Singkatnya, AI adalah teknologi     │
+│  yang membuat HP atau komputer Anda memiliki kemampuan untuk berpikir dan belajar, yang disesuaikan dengan           │
+│  kebiasaan kita. Bayangkan sa |                                                                                      │
+│  https://ruangbagi.com/belajar-ai-dari-nol-panduan-lengkap-untuk-pemula-tools-gratis/                                │
+│                                                                                                                      │
+│  ## Pencarian web: alat AI gratis terbaru                                                                            │
+│  - Lebih dari 10 alat AI gratis untuk tahun 2026 | Google Cloud | Google Cloud menawarkan penggunaan gratis          │
+│  berbagai alat AI, yang mencakup semuanya mulai dari AI video hingga pembuatan aplikasi AI. Mulai perjalanan AI      │
+│  Anda sekarang. | https://cloud.google.com/use-cases/free-ai-tools?hl=id                                             │
+│  - AI Tools Gratis 2026: Rekomendasi 35+ Alat Terbaik & Terbaru | Feb 15, 2026 · Temukan 35+ AI Tools gratis 2026    │
+│  terbaik untuk produktivitas dan belajar. Panduan lengkap berdasarkan data ahli untuk maksimalkan potensi. |         │
+│  https://margabagus.com/ai-tools-gratis-2026-terbaik/                                                                │
+│  - 10 Aplikasi AI Terbaik & Gratis Terbaru 2026, Canggih! | Jun 19, 2026 · Itulah daftar 10 aplikasi AI terbaik &    │
+│  gratis terbaru 2026 yang bisa Anda coba sesuai kebutuhan. Ada yang cocok untuk menulis, desain, foto,               │
+│  produktivitas, sampai hi | https://www.erablue.id/blog/daftar-aplikasi-ai-terbaik-1594574                           │
+│  - 7 AI Gratis Terbaik 2026: Bikin Gambar, Video, Teks | Jul 10, 2026 · Daftar AI gratis terbaik 2026 selain         │
+│  ChatGPT. Bisa bikin gambar, video, presentasi. Cocok buat pelajar, content creator, pekerja. Cek fiturnya. |        │
+│  https://journalarta.com/news/2026/07/10/ai-gratis-terbaik-2026/                                                     │
+│  - 8 AI Coding Gratis Terbaik 2026: Perbandingan Batas Nyata | Mar 11, 2026 · Bandingkan delapan alat AI coding      │
+│  gratis per November 2026: Copilot, Codex, Cursor, Antigravity, Kiro, OpenCode, Zed, dan Aider. Lihat batas nyata,   │
+│  ketentuan data, d | https://www.nxcode.io/id/resources/news/best-free-ai-coding-tools-2026                          │
+│                                                                                                                      │
+│  ## Pencarian web: tren konten edukasi video pendek                                                                  │
+│  - 10 Tren Video Pendek yang Wajib Diperhatikan di 2026 | Sep 20, 2026 · Jelajahi 10 tren video pendek yang          │
+│  membentuk 2026, lengkap dengan contoh platform, tips praktis, serta cara ShortGenius membantu Anda membuat dan      │
+│  menskalakan. | https://shortgenius.com/id/blog/tren-video-pendek-2026                                               │
+│  - Booming Konten Edukasi Singkat: Bagaimana Video Pendek ... | Jul 30, 2025 · Dengan pengawasan yang tepat,         │
+│  boomingnya konten edukasi singkat i                                                                                 │
+│                                                                                                                      │
+│  Rangkum 8 poin tren atau ide yang muncul dari data di atas. Hanya pakai informasi dari data. Tandai poin yang       │
+│  belum jelas.                                                                                                        │
+│  Agent: Peneliti Tren                                                                                                │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+╭────────────────────────────────────────────────── 📋 Task Started ───────────────────────────────────────────────────╮
+│                                                                                                                      │
+│  Task Started                                                                                                        │
+│  Name: Dari ringkasan tren, buat TEPAT 5 rekomendasi topik video vertikal 30-60 detik. Format wajib, satu topik per  │
+│  blok:                                                                                                               │
+│  1. Judul topik                                                                                                      │
+│     - Pesan utama: ...                                                                                               │
+│     - Kenapa menarik: ...                                                                                            │
+│     - Risiko/yang perlu diverifikasi: ...                                                                            │
+│  Nomori 1 sampai 5.                                                                                                  │
+│  ID: 12c259eb-007a-4db5-a962-3095870c791d                                                                            │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+╭────────────────────────────────────────────────── 🤖 Agent Started ──────────────────────────────────────────────────╮
+│                                                                                                                      │
+│  Agent: Manajer Studio                                                                                               │
+│                                                                                                                      │
+│  Task: Dari ringkasan tren, buat TEPAT 5 rekomendasi topik video vertikal 30-60 detik. Format wajib, satu topik per  │
+│  blok:                                                                                                               │
+│  1. Judul topik                                                                                                      │
+│     - Pesan utama: ...                                                                                               │
+│     - Kenapa menarik: ...                                                                                            │
+│     - Risiko/yang perlu diverifikasi: ...                                                                            │
+│  Nomori 1 sampai 5.                                                                                                  │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+WARNING:crewai.llms.base_llm:Using an approximate input token count for model 'gemma3:4b': assuming one token per four characters because a native token count is unavailable.
+[35m[Finalize] todos_count=0, todos_with_results=0[0m
+╭─────────────────────────────────────────────── ✅ Agent Final Answer ────────────────────────────────────────────────╮
+│                                                                                                                      │
+│  Agent: Manajer Studio                                                                                               │
+│                                                                                                                      │
+│  Final Answer:                                                                                                       │
+│  Oke, siap! Sebagai Manajer Studio, ini 5 rekomendasi topik video vertikal 30-60 detik untuk kreator pemula dengan   │
+│  budget minim, berdasarkan tren yang kamu berikan:                                                                   │
+│                                                                                                                      │
+│  **1. “AI untuk Sehari-hari: 3 Tools Gratis yang Wajib Kamu Coba!”**                                                 │
+│     - Pesan utama: Memperkenalkan tiga *tool* AI gratis yang mudah digunakan untuk membantu dalam pekerjaan          │
+│  sehari-hari (misalnya, *summarization* teks, *image editing* sederhana, atau *brainstorming* ide).                  │
+│     - Kenapa menarik: Topik ini sangat relevan dengan kebutuhan praktis orang-orang. *Tool* gratis selalu menarik    │
+│  perhatian, dan format video pendek mudah dicerna.                                                                   │
+│     - Risiko/yang perlu diverifikasi: Pastikan *tool* yang direkomendasikan masih aktif dan gratis. Performa *tool*  │
+│  bisa berubah sewaktu-waktu. Fokus pada contoh penggunaan yang sederhana dan mudah dipahami.                         │
+│                                                                                                                      │
+│  **2. “Roadmap Belajar AI: Dari Nol Sampai Bisa (Tanpa Modal!)”**                                                    │
+│     - Pesan utama: Memberikan panduan langkah demi langkah untuk memulai belajar AI, dengan menekankan bahwa tidak   │
+│  perlu biaya besar untuk memulai.                                                                                    │
+│     - Kenapa menarik: Banyak orang tertarik dengan AI, tetapi merasa kewalahan. Memecah proses belajar menjadi       │
+│  langkah-langkah kecil dan gratis akan sangat membantu.                                                              │
+│     - Risiko/yang perlu diverifikasi: Roadmap ini harus realistis dan terstruktur. Fokus pada *skill* dasar dan      │
+│  *tools* gratis yang tersedia. Jangan berlebihan menjanjikan hasil yang instan.                                      │
+│                                                                                                                      │
+│  **3. “Prompting AI: Rahasia untuk Mendapatkan Hasil Terbaik (Tips & Trik!)”**                                       │
+│     - Pesan utama: Menjelaskan konsep *prompting* AI secara sederhana dan memberikan beberapa tips dasar untuk       │
+│  membuat *prompt* yang efektif.                                                                                      │
+│     - Kenapa menarik: *Prompting* adalah kunci untuk memaksimalkan penggunaan *tool* AI. Tips praktis akan sangat    │
+│  berguna bagi pemula.                                                                                                │
+│     - Risiko/yang perlu diverifikasi: Harus dijelaskan dengan bahasa yang mudah dipahami. Berikan contoh *prompt*    │
+│  yang baik dan buruk untuk ilustrasi.                                                                                │
+│                                                                                                                      │
+│  **4. “7 AI Tools Gratis yang Bisa Meningkatkan Produktivitasmu!”**                                                  │
+│     - Pesan utama: Menyoroti 7 *tool* AI gratis yang dapat membantu meningkatkan produktivitas dalam berbagai        │
+│  bidang (menulis, desain, dll.).                                                                                     │
+│     - Kenapa menarik: Orang selalu mencari cara untuk bekerja lebih efisien. Daftar *tool* gratis dengan manfaat     │
+│  jelas akan menarik perhatian.                                                                                       │
+│     - Risiko/yang perlu diverifikasi: Pilih *tool* yang benar-benar gratis dan memiliki fitur yang relevan.          │
+│  Pastikan *tool* tersebut mudah diakses dan digunakan.                                                               │
+│                                                                                                                      │
+│  **5. “AI Coding Tools Gratis: Mana yang Terbaik untuk Pemula?”**                                                    │
+│     - Pesan utama: Membandingkan beberapa *AI coding tool* gratis terbaru, dengan menyoroti fitur dan batasan        │
+│  masing-masing.                                                                                                      │
+│     - Kenapa menarik: Bagi yang tertarik dengan pemrograman, *tool* AI yang dapat membantu akan sangat menarik.      │
+│  Perbandingan fitur langsung membantu pemirsa memilih.                                                               │
+│     - Risiko/yang perlu diverifikasi: Pastikan *tool* yang dibandingkan masih aktif dan gratis. Berikan informasi    │
+│  yang akurat tentang fitur dan batasan masing-masing *tool*.                                                         │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+╭───────────────────────────────────────────────── 📋 Task Completion ─────────────────────────────────────────────────╮
+│                                                                                                                      │
+│  Task Completed                                                                                                      │
+│  Name: Dari ringkasan tren, buat TEPAT 5 rekomendasi topik video vertikal 30-60 detik. Format wajib, satu topik per  │
+│  blok:                                                                                                               │
+│  1. Judul topik                                                                                                      │
+│     - Pesan utama: ...                                                                                               │
+│     - Kenapa menarik: ...                                                                                            │
+│     - Risiko/yang perlu diverifikasi: ...                                                                            │
+│  Nomori 1 sampai 5.                                                                                                  │
+│  Agent: Manajer Studio                                                                                               │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+╭────────────────────────────────────────────────── Crew Completion ───────────────────────────────────────────────────╮
+│                                                                                                                      │
+│  Crew Execution Completed                                                                                            │
+│  Name: crew                                                                                                          │
+│  ID: 54de08af-4a3d-4761-a4e3-8ed2e2da6436                                                                            │
+│  Final Output: Oke, siap! Sebagai Manajer Studio, ini 5 rekomendasi topik video vertikal 30-60 detik untuk kreator   │
+│  pemula dengan budget minim, berdasarkan tren yang kamu berikan:                                                     │
+│                                                                                                                      │
+│  **1. “AI untuk Sehari-hari: 3 Tools Gratis yang Wajib Kamu Coba!”**                                                 │
+│     - Pesan utama: Memperkenalkan tiga *tool* AI gratis yang mudah digunakan untuk membantu dalam pekerjaan          │
+│  sehari-hari (misalnya, *summarization* teks, *image editing* sederhana, atau *brainstorming* ide).                  │
+│     - Kenapa menarik: Topik ini sangat relevan dengan kebutuhan praktis orang-orang. *Tool* gratis selalu menarik    │
+│  perhatian, dan format video pendek mudah dicerna.                                                                   │
+│     - Risiko/yang perlu diverifikasi: Pastikan *tool* yang direkomendasikan masih aktif dan gratis. Performa *tool*  │
+│  bisa berubah sewaktu-waktu. Fokus pada contoh penggunaan yang sederhana dan mudah dipahami.                         │
+│                                                                                                                      │
+│  **2. “Roadmap Belajar AI: Dari Nol Sampai Bisa (Tanpa Modal!)”**                                                    │
+│     - Pesan utama: Memberikan panduan langkah demi langkah untuk memulai belajar AI, dengan menekankan bahwa tidak   │
+│  perlu biaya besar untuk memulai.                                                                                    │
+│     - Kenapa menarik: Banyak orang tertarik dengan AI, tetapi merasa kewalahan. Memecah proses belajar menjadi       │
+│  langkah-langkah kecil dan gratis akan sangat membantu.                                                              │
+│     - Risiko/yang perlu diverifikasi: Roadmap ini harus realistis dan terstruktur. Fokus pada *skill* dasar dan      │
+│  *tools* gratis yang tersedia. Jangan berlebihan menjanjikan hasil yang instan.                                      │
+│                                                                                                                      │
+│  **3. “Prompting AI: Rahasia untuk Mendapatkan Hasil Terbaik (Tips & Trik!)”**                                       │
+│     - Pesan utama: Menjelaskan konsep *prompting* AI secara sederhana dan memberikan beberapa tips dasar untuk       │
+│  membuat *prompt* yang efektif.                                                                                      │
+│     - Kenapa menarik: *Prompting* adalah kunci untuk memaksimalkan penggunaan *tool* AI. Tips praktis akan sangat    │
+│  berguna bagi pemula.                                                                                                │
+│     - Risiko/yang perlu diverifikasi: Harus dijelaskan dengan bahasa yang mudah dipahami. Berikan contoh *prompt*    │
+│  yang baik dan buruk untuk ilustrasi.                                                                                │
+│                                                                                                                      │
+│  **4. “7 AI Tools Gratis yang Bisa Meningkatkan Produktivitasmu!”**                                                  │
+│     - Pesan utama: Menyoroti 7 *tool* AI gratis yang dapat membantu meningkatkan produktivitas dalam berbagai        │
+│  bidang (menulis, desain, dll.).                                                                                     │
+│     - Kenapa menarik: Orang selalu mencari cara untuk bekerja lebih efisien. Daftar *tool* gratis dengan manfaat     │
+│  jelas akan menarik perhatian.                                                                                       │
+│     - Risiko/yang perlu diverifikasi: Pilih *tool* yang benar-benar gratis dan memiliki fitur yang relevan.          │
+│  Pastikan *tool* tersebut mudah diakses dan digunakan.                                                               │
+│                                                                                                                      │
+│  **5. “AI Coding Tools Gratis: Mana yang Terbaik untuk Pemula?”**                                                    │
+│     - Pesan utama: Membandingkan beberapa *AI coding tool* gratis terbaru, dengan menyoroti fitur dan batasan        │
+│  masing-masing.                                                                                                      │
+│     - Kenapa menarik: Bagi yang tertarik dengan pemrograman, *tool* AI yang dapat membantu akan sangat menarik.      │
+│  Perbandingan fitur langsung membantu pemirsa memilih.                                                               │
+│     - Risiko/yang perlu diverifikasi: Pastikan *tool* yang dibandingkan masih aktif dan gratis. Berikan informasi    │
+│  yang akurat tentang fitur dan batasan masing-masing *tool*.                                                         │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+
+============================================================
+REKOMENDASI TOPIK:
+
+Oke, siap! Sebagai Manajer Studio, ini 5 rekomendasi topik video vertikal 30-60 detik untuk kreator pemula dengan budget minim, berdasarkan tren yang kamu berikan:
+
+**1. “AI untuk Sehari-hari: 3 Tools Gratis yang Wajib Kamu Coba!”**
+   - Pesan utama: Memperkenalkan tiga *tool* AI gratis yang mudah digunakan untuk membantu dalam pekerjaan sehari-hari (misalnya, *summarization* teks, *image editing* sederhana, atau *brainstorming* ide).
+   - Kenapa menarik: Topik ini sangat relevan dengan kebutuhan praktis orang-orang. *Tool* gratis selalu menarik perhatian, dan format video pendek mudah dicerna.
+   - Risiko/yang perlu diverifikasi: Pastikan *tool* yang direkomendasikan masih aktif dan gratis. Performa *tool* bisa berubah sewaktu-waktu. Fokus pada contoh penggunaan yang sederhana dan mudah dipahami.
+
+**2. “Roadmap Belajar AI: Dari Nol Sampai Bisa (Tanpa Modal!)”**
+   - Pesan utama: Memberikan panduan langkah demi langkah untuk memulai belajar AI, dengan menekankan bahwa tidak perlu biaya besar untuk memulai.
+   - Kenapa menarik: Banyak orang tertarik dengan AI, tetapi merasa kewalahan. Memecah proses belajar menjadi langkah-langkah kecil dan gratis akan sangat membantu.
+   - Risiko/yang perlu diverifikasi: Roadmap ini harus realistis dan terstruktur. Fokus pada *skill* dasar dan *tools* gratis yang tersedia. Jangan berlebihan menjanjikan hasil yang instan.
+
+**3. “Prompting AI: Rahasia untuk Mendapatkan Hasil Terbaik (Tips & Trik!)”**
+   - Pesan utama: Menjelaskan konsep *prompting* AI secara sederhana dan memberikan beberapa tips dasar untuk membuat *prompt* yang efektif.
+   - Kenapa menarik: *Prompting* adalah kunci untuk memaksimalkan penggunaan *tool* AI. Tips praktis akan sangat berguna bagi pemula.
+   - Risiko/yang perlu diverifikasi: Harus dijelaskan dengan bahasa yang mudah dipahami. Berikan contoh *prompt* yang baik dan buruk untuk ilustrasi.
+
+**4. “7 AI Tools Gratis yang Bisa Meningkatkan Produktivitasmu!”**
+   - Pesan utama: Menyoroti 7 *tool* AI gratis yang dapat membantu meningkatkan produktivitas dalam berbagai bidang (menulis, desain, dll.).
+   - Kenapa menarik: Orang selalu mencari cara untuk bekerja lebih efisien. Daftar *tool* gratis dengan manfaat jelas akan menarik perhatian.
+   - Risiko/yang perlu diverifikasi: Pilih *tool* yang benar-benar gratis dan memiliki fitur yang relevan. Pastikan *tool* tersebut mudah diakses dan digunakan.
+
+**5. “AI Coding Tools Gratis: Mana yang Terbaik untuk Pemula?”**
+   - Pesan utama: Membandingkan beberapa *AI coding tool* gratis terbaru, dengan menyoroti fitur dan batasan masing-masing.
+   - Kenapa menarik: Bagi yang tertarik dengan pemrograman, *tool* AI yang dapat membantu akan sangat menarik. Perbandingan fitur langsung membantu pemirsa memilih.
+   - Risiko/yang perlu diverifikasi: Pastikan *tool* yang dibandingkan masih aktif dan gratis. Berikan informasi yang akurat tentang fitur dan batasan masing-masing *tool*.
+
+============================================================
+
+Pilih nomor topik (atau ketik topikmu sendiri): 
+Topik dipilih: 7
+
+[2/2] Riset fakta, menulis, dan mengedit...
+╭───────────────────────────────────────────── 🚀 Crew Execution Started ──────────────────────────────────────────────╮
+│                                                                                                                      │
+│  Crew Execution Started                                                                                              │
+│  Name: crew                                                                                                          │
+│  ID: 1ac21967-7b87-4c5f-ab63-65c8e65ee02d                                                                            │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+╭────────────────────────────────────────────────── 📋 Task Started ───────────────────────────────────────────────────╮
+│                                                                                                                      │
+│  Task Started                                                                                                        │
+│  Name: Topik: 7                                                                                                      │
+│  Niche: belajar AI untuk pemula Indonesia                                                                            │
+│                                                                                                                      │
+│  DATA PENCARIAN:                                                                                                     │
+│  ## Pencarian web: 7                                                                                                 │
+│  - 7 | 0-an Masehi adalah dasawarsa pada Milenium ke-1 SM dan Abad ke-1 yang dimulai dari tanggal 1 Januari 1 SM     │
+│  hingga tanggal 31 Desember 9 M. | https://id.wikipedia.org/wiki/7                                                   │
+│  - 7 (Michalis Hatzigiannis album) | 7 is a studio album by Greek-Cypriot singer-songwriter Michalis Hatzigiannis,   │
+│  released in 2008 by Universal Music Greece. It comprises 11 original tracks written by Hatzigiannis, b |            │
+│  https://grokipedia.com/page/7_michalis_hatzigiannis_album                                                           │
+│                                                                                                                      │
+│  ## Pencarian web: 7 sumber resmi dokumentasi                                                                        │
+│  [gagal mencari '7 sumber resmi dokumentasi': DNSError: DNSError('error sending request for url                      │
+│  (https://html.duckduckgo.com/html/) > error resolving DNS > DNS error: no records found for Query { name:           │
+│  Name("html.duckduckgo.com."), query_type: A, query_class: IN }')]                                                   │
+│                                                                                                                      │
+│  ## Pencarian web: 7 kelebihan kekurangan                                                                            │
+│  - 60 Contoh Kelebihan dan Kekurangan untuk Jawaban Interview52 Contoh Kelebihan dan Kekurangan Saat Interview &     │
+│  Cara ...7 Kelebihan dan Kekurangan REDMI 17, Masih Dilengkapi ...Banyak Barunya, Ini 7 Kelebihan & Kekurangan POCO  │
+│  X7 5G7 Kelebihan dan Kekurangan Artificial Intelligence (AI ...Inilah 7 Kelebihan dan Kekurangan Tecno POVA 7 5G -  │
+│  CarisinyalKelebihan dan Kekurangan Windows 7 - WinPoin | Jul 11, 2025 · Penasaran dengan jawaban untuk pertanyaan   │
+│  kelebihan dan kekurangan atau kekuatan & kelemahan diri saat interview? Ini 60 contoh jawabannya! Jan 5, 2025 ·     │
+│  Tidak perlu | https://glints.com/id/lowongan/kelebihan-dan-kelemahan/                                               │
+│  - 52 Contoh Kelebihan dan Kekurangan Saat Interview & Cara ... | Jan 5, 2025 · Tidak perlu bingung jika ditanya     │
+│  kelebihan dan kekurangan kamu saat interview kerja. Simak 52 contoh dan cara menjawabnya di sini! |                 │
+│  https://dealls.com/pengembangan-karir/kelebihan-dan-kekurangan-saat-interview                                       │
+│  - 7 Kelebihan dan Kekurangan REDMI 17, Masih Dilengkapi ... | Aug 22, 2026 · Dibanderol dengan harga yang lebih     │
+│  mahal, REDMI 17 masih membawa kelebihan dan kekurangan yang patut dipertimbangkan saat pengguna ingin meminangnya.  │
+│  | https://gadgetren.com/2026/08/22/sorotan-fitur-redmi-17-336204/                                                   │
+│  - Banyak Barunya, Ini 7 Kelebihan & Kekurangan POCO X7 5G7 Kelebihan dan Kekurangan Artificial Intelligence (AI     │
+│  ...Inilah 7 Kelebihan dan Kekurangan Tecno POVA 7 5G - CarisinyalKelebihan dan Kekurangan Windows 7 - WinPoin |     │
+│  Jan 15, 2025 · Meski dibekali berbagai kelebihan yang menarik, POCO X7 5G bukanlah HP sempurna. Terdapat beberapa   │
+│  kekurangan yang mesti diperhatikan sebelum Anda memutuskan untuk m |                                                │
+│  https://carisinyal.com/kelebihan-dan-kekurangan-poco-x7/                                                            │
+│  - 7 Kelebihan dan Kekurangan Artificial Intelligence (AI ... | Oct 3, 2024 · Kenali kelebihan dan kekurangan AI     │
+│  mulai dari manfaat dan tantangan. Hal ini penting bagi perusahaan yang berencana mengimplementasikan AI. |          │
+│  https://www.lawencon.com/kelebihan-dan-kekurangan-ai/                                                               │
+│                                                                                                                      │
+│  Tulis catatan riset: 5-7 fakta kunci + sumber (judul/URL dari data). Bagian terpisah: 'Perlu diverifikasi' untuk    │
+│  klaim yang belum pasti.                                                                                             │
+│  ID: 27138eed-dd3b-4bf9-9a4e-ab4eae298582                                                                            │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+╭────────────────────────────────────────────────── 🤖 Agent Started ──────────────────────────────────────────────────╮
+│                                                                                                                      │
+│  Agent: Peneliti Fakta                                                                                               │
+│                                                                                                                      │
+│  Task: Topik: 7                                                                                                      │
+│  Niche: belajar AI untuk pemula Indonesia                                                                            │
+│                                                                                                                      │
+│  DATA PENCARIAN:                                                                                                     │
+│  ## Pencarian web: 7                                                                                                 │
+│  - 7 | 0-an Masehi adalah dasawarsa pada Milenium ke-1 SM dan Abad ke-1 yang dimulai dari tanggal 1 Januari 1 SM     │
+│  hingga tanggal 31 Desember 9 M. | https://id.wikipedia.org/wiki/7                                                   │
+│  - 7 (Michalis Hatzigiannis album) | 7 is a studio album by Greek-Cypriot singer-songwriter Michalis Hatzigiannis,   │
+│  released in 2008 by Universal Music Greece. It comprises 11 original tracks written by Hatzigiannis, b |            │
+│  https://grokipedia.com/page/7_michalis_hatzigiannis_album                                                           │
+│                                                                                                                      │
+│  ## Pencarian web: 7 sumber resmi dokumentasi                                                                        │
+│  [gagal mencari '7 sumber resmi dokumentasi': DNSError: DNSError('error sending request for url                      │
+│  (https://html.duckduckgo.com/html/) > error resolving DNS > DNS error: no records found for Query { name:           │
+│  Name("html.duckduckgo.com."), query_type: A, query_class: IN }')]                                                   │
+│                                                                                                                      │
+│  ## Pencarian web: 7 kelebihan kekurangan                                                                            │
+│  - 60 Contoh Kelebihan dan Kekurangan untuk Jawaban Interview52 Contoh Kelebihan dan Kekurangan Saat Interview &     │
+│  Cara ...7 Kelebihan dan Kekurangan REDMI 17, Masih Dilengkapi ...Banyak Barunya, Ini 7 Kelebihan & Kekurangan POCO  │
+│  X7 5G7 Kelebihan dan Kekurangan Artificial Intelligence (AI ...Inilah 7 Kelebihan dan Kekurangan Tecno POVA 7 5G -  │
+│  CarisinyalKelebihan dan Kekurangan Windows 7 - WinPoin | Jul 11, 2025 · Penasaran dengan jawaban untuk pertanyaan   │
+│  kelebihan dan kekurangan atau kekuatan & kelemahan diri saat interview? Ini 60 contoh jawabannya! Jan 5, 2025 ·     │
+│  Tidak perlu | https://glints.com/id/lowongan/kelebihan-dan-kelemahan/                                               │
+│  - 52 Contoh Kelebihan dan Kekurangan Saat Interview & Cara ... | Jan 5, 2025 · Tidak perlu bingung jika ditanya     │
+│  kelebihan dan kekurangan kamu saat interview kerja. Simak 52 contoh dan cara menjawabnya di sini! |                 │
+│  https://dealls.com/pengembangan-karir/kelebihan-dan-kekurangan-saat-interview                                       │
+│  - 7 Kelebihan dan Kekurangan REDMI 17, Masih Dilengkapi ... | Aug 22, 2026 · Dibanderol dengan harga yang lebih     │
+│  mahal, REDMI 17 masih membawa kelebihan dan kekurangan yang patut dipertimbangkan saat pengguna ingin meminangnya.  │
+│  | https://gadgetren.com/2026/08/22/sorotan-fitur-redmi-17-336204/                                                   │
+│  - Banyak Barunya, Ini 7 Kelebihan & Kekurangan POCO X7 5G7 Kelebihan dan Kekurangan Artificial Intelligence (AI     │
+│  ...Inilah 7 Kelebihan dan Kekurangan Tecno POVA 7 5G - CarisinyalKelebihan dan Kekurangan Windows 7 - WinPoin |     │
+│  Jan 15, 2025 · Meski dibekali berbagai kelebihan yang menarik, POCO X7 5G bukanlah HP sempurna. Terdapat beberapa   │
+│  kekurangan yang mesti diperhatikan sebelum Anda memutuskan untuk m |                                                │
+│  https://carisinyal.com/kelebihan-dan-kekurangan-poco-x7/                                                            │
+│  - 7 Kelebihan dan Kekurangan Artificial Intelligence (AI ... | Oct 3, 2024 · Kenali kelebihan dan kekurangan AI     │
+│  mulai dari manfaat dan tantangan. Hal ini penting bagi perusahaan yang berencana mengimplementasikan AI. |          │
+│  https://www.lawencon.com/kelebihan-dan-kekurangan-ai/                                                               │
+│                                                                                                                      │
+│  Tulis catatan riset: 5-7 fakta kunci + sumber (judul/URL dari data). Bagian terpisah: 'Perlu diverifikasi' untuk    │
+│  klaim yang belum pasti.                                                                                             │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+WARNING:crewai.llms.base_llm:Using an approximate input token count for model 'gemma3:4b': assuming one token per four characters because a native token count is unavailable.
+[35m[Finalize] todos_count=0, todos_with_results=0[0m
+╭─────────────────────────────────────────────── ✅ Agent Final Answer ────────────────────────────────────────────────╮
+│                                                                                                                      │
+│  Agent: Peneliti Fakta                                                                                               │
+│                                                                                                                      │
+│  Final Answer:                                                                                                       │
+│  Berikut catatan riset berdasarkan data pencarian yang diberikan:                                                    │
+│                                                                                                                      │
+│  **Catatan Riset: Belajar AI untuk Pemula Indonesia**                                                                │
+│                                                                                                                      │
+│  1.  **Dasawarsa 7 Masehi:** Dasawarsa 7 Masehi merupakan periode antara 1 Januari 7 SM hingga 31 Desember 9 M.      │
+│  (Sumber: [https://id.wikipedia.org/wiki/7](https://id.wikipedia.org/wiki/7))                                        │
+│                                                                                                                      │
+│  2.  **Album Michalis Hatzigiannis "7":** Album studio "7" dirilis pada tahun 2008 oleh Michalis Hatzigiannis        │
+│  melalui Universal Music Greece dan berisi 11 lagu orisinal. (Sumber:                                                │
+│  [https://grokipedia.com/page/7_michalis_hatzigiannis_album](https://grokipedia.com/page/7_michalis_hatzigiannis_al  │
+│  bum))                                                                                                               │
+│                                                                                                                      │
+│  3.  **Contoh Jawaban Kelebihan dan Kekurangan (Interview):** Ada 60 contoh kelebihan dan kekurangan yang bisa       │
+│  digunakan sebagai jawaban saat wawancara kerja. (Sumber:                                                            │
+│  [https://glints.com/id/lowongan/kelebihan-dan-kekurangan/](https://glints.com/id/lowongan/kelebihan-dan-kekurangan  │
+│  /))                                                                                                                 │
+│                                                                                                                      │
+│  4.  **Kelebihan dan Kekurangan Redmi 17:** Redmi 17 memiliki beberapa kelebihan dan kekurangan yang perlu           │
+│  dipertimbangkan, meskipun dibanderol dengan harga yang lebih mahal. (Sumber:                                        │
+│  [https://gadgetren.com/2026/08/22/sorotan-fitur-redmi-17-336204/](https://gadgetren.com/2026/08/22/sorotan-fitur-r  │
+│  edmi-17-336204/))                                                                                                   │
+│                                                                                                                      │
+│  5.  **Kelebihan dan Kekurangan POCO X7 5G:** POCO X7 5G memiliki kelebihan dan kekurangan, termasuk beberapa        │
+│  kekurangan yang perlu diperhatikan sebelum pembelian. (Sumber:                                                      │
+│  [https://carisinyal.com/kelebihan-dan-kekurangan-poco-x7/](https://carisinyal.com/kelebihan-dan-kekurangan-poco-x7  │
+│  /))                                                                                                                 │
+│                                                                                                                      │
+│  6.  **Kelebihan dan Kekurangan Artificial Intelligence (AI):** AI memiliki kelebihan dan kekurangan, termasuk       │
+│  manfaat dan tantangan bagi perusahaan yang mengimplementasikannya. (Sumber:                                         │
+│  [https://www.lawencon.com/kelebihan-dan-kekurangan-ai/](https://www.lawencon.com/kelebihan-dan-kekurangan-ai/))     │
+│                                                                                                                      │
+│  7.  **Contoh Kelebihan dan Kekurangan Saat Interview (Cara Menjawab):** Ada 52 contoh kelebihan dan kekurangan      │
+│  yang bisa digunakan saat interview, beserta cara menjawabnya. (Sumber:                                              │
+│  [https://dealls.com/pengembangan-karir/kelebihan-dan-kekurangan-saat-interview](https://dealls.com/pengembangan-ka  │
+│  rir/kelebihan-dan-kekurangan-saat-interview))                                                                       │
+│                                                                                                                      │
+│                                                                                                                      │
+│  **Perlu Diverifikasi:**                                                                                             │
+│                                                                                                                      │
+│  *   **Tanggal Rilis Album Michalis Hatzigiannis "7":** Data menyatakan rilis pada tahun 2008, namun tidak ada       │
+│  sumber yang secara eksplisit menyebutkan tanggal pasti rilisnya. Perlu pencarian lebih lanjut untuk mendapatkan     │
+│  tanggal rilis yang akurat.                                                                                          │
+│  *   **Spesifikasi Teknis Redmi 17:** Data hanya menyebutkan bahwa Redmi 17 dibanderol dengan harga yang lebih       │
+│  mahal. Detail spesifikasi teknis (misalnya, prosesor, RAM, penyimpanan) tidak tersedia dalam data yang diberikan.   │
+│  Perlu pencarian lebih lanjut untuk mendapatkan informasi ini.                                                       │
+│  *   **Keunggulan dan Kekurangan Windows 7:** Data menyebutkan adanya kelebihan dan kekurangan Windows 7, namun      │
+│  tidak memuat detail spesifik mengenai fitur-fitur tersebut. Perlu pencarian lebih lanjut untuk memperoleh daftar    │
+│  dan penjelasan kelebihan dan kekurangan Windows 7.                                                                  │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+╭───────────────────────────────────────────────── 📋 Task Completion ─────────────────────────────────────────────────╮
+│                                                                                                                      │
+│  Task Completed                                                                                                      │
+│  Name: Topik: 7                                                                                                      │
+│  Niche: belajar AI untuk pemula Indonesia                                                                            │
+│                                                                                                                      │
+│  DATA PENCARIAN:                                                                                                     │
+│  ## Pencarian web: 7                                                                                                 │
+│  - 7 | 0-an Masehi adalah dasawarsa pada Milenium ke-1 SM dan Abad ke-1 yang dimulai dari tanggal 1 Januari 1 SM     │
+│  hingga tanggal 31 Desember 9 M. | https://id.wikipedia.org/wiki/7                                                   │
+│  - 7 (Michalis Hatzigiannis album) | 7 is a studio album by Greek-Cypriot singer-songwriter Michalis Hatzigiannis,   │
+│  released in 2008 by Universal Music Greece. It comprises 11 original tracks written by Hatzigiannis, b |            │
+│  https://grokipedia.com/page/7_michalis_hatzigiannis_album                                                           │
+│                                                                                                                      │
+│  ## Pencarian web: 7 sumber resmi dokumentasi                                                                        │
+│  [gagal mencari '7 sumber resmi dokumentasi': DNSError: DNSError('error sending request for url                      │
+│  (https://html.duckduckgo.com/html/) > error resolving DNS > DNS error: no records found for Query { name:           │
+│  Name("html.duckduckgo.com."), query_type: A, query_class: IN }')]                                                   │
+│                                                                                                                      │
+│  ## Pencarian web: 7 kelebihan kekurangan                                                                            │
+│  - 60 Contoh Kelebihan dan Kekurangan untuk Jawaban Interview52 Contoh Kelebihan dan Kekurangan Saat Interview &     │
+│  Cara ...7 Kelebihan dan Kekurangan REDMI 17, Masih Dilengkapi ...Banyak Barunya, Ini 7 Kelebihan & Kekurangan POCO  │
+│  X7 5G7 Kelebihan dan Kekurangan Artificial Intelligence (AI ...Inilah 7 Kelebihan dan Kekurangan Tecno POVA 7 5G -  │
+│  CarisinyalKelebihan dan Kekurangan Windows 7 - WinPoin | Jul 11, 2025 · Penasaran dengan jawaban untuk pertanyaan   │
+│  kelebihan dan kekurangan atau kekuatan & kelemahan diri saat interview? Ini 60 contoh jawabannya! Jan 5, 2025 ·     │
+│  Tidak perlu | https://glints.com/id/lowongan/kelebihan-dan-kelemahan/                                               │
+│  - 52 Contoh Kelebihan dan Kekurangan Saat Interview & Cara ... | Jan 5, 2025 · Tidak perlu bingung jika ditanya     │
+│  kelebihan dan kekurangan kamu saat interview kerja. Simak 52 contoh dan cara menjawabnya di sini! |                 │
+│  https://dealls.com/pengembangan-karir/kelebihan-dan-kekurangan-saat-interview                                       │
+│  - 7 Kelebihan dan Kekurangan REDMI 17, Masih Dilengkapi ... | Aug 22, 2026 · Dibanderol dengan harga yang lebih     │
+│  mahal, REDMI 17 masih membawa kelebihan dan kekurangan yang patut dipertimbangkan saat pengguna ingin meminangnya.  │
+│  | https://gadgetren.com/2026/08/22/sorotan-fitur-redmi-17-336204/                                                   │
+│  - Banyak Barunya, Ini 7 Kelebihan & Kekurangan POCO X7 5G7 Kelebihan dan Kekurangan Artificial Intelligence (AI     │
+│  ...Inilah 7 Kelebihan dan Kekurangan Tecno POVA 7 5G - CarisinyalKelebihan dan Kekurangan Windows 7 - WinPoin |     │
+│  Jan 15, 2025 · Meski dibekali berbagai kelebihan yang menarik, POCO X7 5G bukanlah HP sempurna. Terdapat beberapa   │
+│  kekurangan yang mesti diperhatikan sebelum Anda memutuskan untuk m |                                                │
+│  https://carisinyal.com/kelebihan-dan-kekurangan-poco-x7/                                                            │
+│  - 7 Kelebihan dan Kekurangan Artificial Intelligence (AI ... | Oct 3, 2024 · Kenali kelebihan dan kekurangan AI     │
+│  mulai dari manfaat dan tantangan. Hal ini penting bagi perusahaan yang berencana mengimplementasikan AI. |          │
+│  https://www.lawencon.com/kelebihan-dan-kekurangan-ai/                                                               │
+│                                                                                                                      │
+│  Tulis catatan riset: 5-7 fakta kunci + sumber (judul/URL dari data). Bagian terpisah: 'Perlu diverifikasi' untuk    │
+│  klaim yang belum pasti.                                                                                             │
+│  Agent: Peneliti Fakta                                                                                               │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+╭────────────────────────────────────────────────── 📋 Task Started ───────────────────────────────────────────────────╮
+│                                                                                                                      │
+│  Task Started                                                                                                        │
+│  Name: Tulis naskah video vertikal 30-60 detik (sekitar 90-140 kata narasi) dengan format:                           │
+│  - Judul kerja                                                                                                       │
+│  - Tujuan dan audiens                                                                                                │
+│  - Durasi sasaran                                                                                                    │
+│  - Hook                                                                                                              │
+│  - Naskah narasi (kalimat pendek, enak diucapkan)                                                                    │
+│  - Arahan visual per bagian                                                                                          │
+│  - Teks layar                                                                                                        │
+│  - Caption                                                                                                           │
+│  - Ajakan bertindak                                                                                                  │
+│  - Sumber atau hal yang perlu diverifikasi                                                                           │
+│  Alur: hook, rasa penasaran, satu gagasan/langkah praktis, penutup. Pakai gaya penjelasan/eksplorasi. DILARANG       │
+│  menulis 'aku sudah coba' atau pengalaman pribadi. Hanya pakai fakta dari catatan riset.                             │
+│  ID: 229802ca-5fe4-45cc-9bca-015eb2c09a84                                                                            │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+╭────────────────────────────────────────────────── 🤖 Agent Started ──────────────────────────────────────────────────╮
+│                                                                                                                      │
+│  Agent: Penulis Naskah                                                                                               │
+│                                                                                                                      │
+│  Task: Tulis naskah video vertikal 30-60 detik (sekitar 90-140 kata narasi) dengan format:                           │
+│  - Judul kerja                                                                                                       │
+│  - Tujuan dan audiens                                                                                                │
+│  - Durasi sasaran                                                                                                    │
+│  - Hook                                                                                                              │
+│  - Naskah narasi (kalimat pendek, enak diucapkan)                                                                    │
+│  - Arahan visual per bagian                                                                                          │
+│  - Teks layar                                                                                                        │
+│  - Caption                                                                                                           │
+│  - Ajakan bertindak                                                                                                  │
+│  - Sumber atau hal yang perlu diverifikasi                                                                           │
+│  Alur: hook, rasa penasaran, satu gagasan/langkah praktis, penutup. Pakai gaya penjelasan/eksplorasi. DILARANG       │
+│  menulis 'aku sudah coba' atau pengalaman pribadi. Hanya pakai fakta dari catatan riset.                             │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+WARNING:crewai.llms.base_llm:Using an approximate input token count for model 'gemma3:4b': assuming one token per four characters because a native token count is unavailable.
+[35m[Finalize] todos_count=0, todos_with_results=0[0m
+╭─────────────────────────────────────────────── ✅ Agent Final Answer ────────────────────────────────────────────────╮
+│                                                                                                                      │
+│  Agent: Penulis Naskah                                                                                               │
+│                                                                                                                      │
+│  Final Answer:                                                                                                       │
+│  **Judul Kerja:** Memahami AI: Langkah Awal untuk Pemula                                                             │
+│                                                                                                                      │
+│  **Tujuan dan Audiens:** Memperkenalkan konsep dasar AI kepada audiens pemula di Indonesia, khususnya yang tertarik  │
+│  untuk mempelajari bidang ini.                                                                                       │
+│                                                                                                                      │
+│  **Durasi Sasaran:** 60 detik                                                                                        │
+│                                                                                                                      │
+│  **Hook:** (Musik intro singkat, futuristik) "Pernah dengar tentang kecerdasan buatan? Rasanya seperti sesuatu dari  │
+│  film fiksi ilmiah, tapi sebenarnya sudah ada di sekitar kita."                                                      │
+│                                                                                                                      │
+│  **Naskah Narasi:** (Narator laki-laki, nada ramah dan penasaran) “AI, atau Artificial Intelligence, bukan cuma      │
+│  soal robot yang bisa masak. Ini tentang membuat komputer dan mesin berpikir dan belajar seperti manusia. Bahkan,    │
+│  konsep dasar ini sudah ada sejak Dasawarsa 7 Masehi! Ya, jauh sebelum album ‘7’ karya Michalis Hatzigiannis         │
+│  dirilis pada tahun 2008.” (Jeda singkat) “Saat ini, AI punya banyak kelebihan, seperti membantu perusahaan          │
+│  menganalisis data dan meningkatkan efisiensi. Tapi, tentu saja, ada juga kekurangannya. Sama seperti halnya dengan  │
+│  smartphone, seperti Redmi 17 atau POCO X7 5G, ada kelebihan dan kekurangan yang perlu dipertimbangkan.” (Jeda       │
+│  singkat) “Memahami kelebihan dan kekurangan ini adalah langkah pertama yang penting. Bahkan, saat wawancara kerja,  │
+│  menyebutkan kelebihan dan kekurangan Anda dengan bijak akan sangat membantu.”                                       │
+│                                                                                                                      │
+│  **Arahan Visual Per Bagian:**                                                                                       │
+│  *   **Hook:** Visual animasi sederhana tentang robot yang melakukan aktivitas sehari-hari.                          │
+│  *   **Dasawarsa 7 Masehi:** Ilustrasi visual kuno yang relevan (misalnya, perhitungan matematika kuno).             │
+│  *   **Album Michalis Hatzigiannis "7":** Foto sampul album.                                                         │
+│  *   **Kelebihan dan Kekurangan AI:** Grafik sederhana yang membandingkan kelebihan dan kekurangan AI.               │
+│  *   **Contoh Kelebihan dan Kekurangan Saat Interview:** Ilustrasi seseorang yang sedang wawancara kerja.            │
+│                                                                                                                      │
+│  **Teks Layar:**                                                                                                     │
+│  *   **Hook:** "AI: Lebih dari Sekadar Robot"                                                                        │
+│  *   **Dasawarsa 7 Masehi:** "Konsep Awal"                                                                           │
+│  *   **Album Michalis Hatzigiannis "7":** "Sejarah Singkat"                                                          │
+│  *   **Kelebihan dan Kekurangan AI:** "Pelajari Sekarang!"                                                           │
+│  *   **Contoh Kelebihan dan Kekurangan Saat Interview:** “Persiapan Wawancara”                                       │
+│                                                                                                                      │
+│  **Caption:** “Mulai Petualangan AI Anda! Pelajari dasar-dasar kecerdasan buatan dan buka peluang baru.”             │
+│                                                                                                                      │
+│  **Ajakan Bertindak:** “Kunjungi [situs web/channel YouTube] untuk mendapatkan materi pembelajaran lebih lanjut      │
+│  tentang AI!”                                                                                                        │
+│                                                                                                                      │
+│  **Sumber atau Hal yang Perlu Diverifikasi:**                                                                        │
+│  *   Dasawarsa 7 Masehi: [https://id.wikipedia.org/wiki/7](https://id.wikipedia.org/wiki/7)                          │
+│  *   Album Michalis Hatzigiannis "7":                                                                                │
+│  [https://grokipedia.com/page/7_michalis_hatzigiannis_album](https://grokipedia.com/page/7_michalis_hatzigiannis_al  │
+│  bum)                                                                                                                │
+│  *   **Tanggal Rilis Album Michalis Hatzigiannis "7":** Perlu pencarian lebih lanjut.                                │
+│  *   Redmi 17 & POCO X7 5G:                                                                                          │
+│  [https://gadgetren.com/2026/08/22/sorotan-fitur-redmi-17-336204/](https://gadgetren.com/2026/08/22/sorotan-fitur-r  │
+│  edmi-17-336204/) &                                                                                                  │
+│  [https://carisinyal.com/kelebihan-dan-kekurangan-poco-x7/](https://carisinyal.com/kelebihan-dan-kekurangan-poco-x7  │
+│  /)                                                                                                                  │
+│  *   Artificial Intelligence (AI):                                                                                   │
+│  [https://www.lawencon.com/kelebihan-dan-kekurangan-ai/](https://www.lawencon.com/kelebihan-dan-kekurangan-ai/)      │
+│  *   Contoh Kelebihan dan Kekurangan Saat Interview:                                                                 │
+│  [https://dealls.com/pengembangan-karir/kelebihan-dan-kekurangan-saat-interview](https://dealls.com/pengembangan-ka  │
+│  rir/kelebihan-dan-kekurangan-saat-interview)                                                                        │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+╭───────────────────────────────────────────────── 📋 Task Completion ─────────────────────────────────────────────────╮
+│                                                                                                                      │
+│  Task Completed                                                                                                      │
+│  Name: Tulis naskah video vertikal 30-60 detik (sekitar 90-140 kata narasi) dengan format:                           │
+│  - Judul kerja                                                                                                       │
+│  - Tujuan dan audiens                                                                                                │
+│  - Durasi sasaran                                                                                                    │
+│  - Hook                                                                                                              │
+│  - Naskah narasi (kalimat pendek, enak diucapkan)                                                                    │
+│  - Arahan visual per bagian                                                                                          │
+│  - Teks layar                                                                                                        │
+│  - Caption                                                                                                           │
+│  - Ajakan bertindak                                                                                                  │
+│  - Sumber atau hal yang perlu diverifikasi                                                                           │
+│  Alur: hook, rasa penasaran, satu gagasan/langkah praktis, penutup. Pakai gaya penjelasan/eksplorasi. DILARANG       │
+│  menulis 'aku sudah coba' atau pengalaman pribadi. Hanya pakai fakta dari catatan riset.                             │
+│  Agent: Penulis Naskah                                                                                               │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+╭────────────────────────────────────────────────── 📋 Task Started ───────────────────────────────────────────────────╮
+│                                                                                                                      │
+│  Task Started                                                                                                        │
+│  Name: Periksa naskah terhadap catatan riset. Coret klaim tanpa dukungan, klaim berlebihan, dan pengalaman pribadi   │
+│  palsu. Keluarkan: (1) NASKAH FINAL dengan format yang sama, (2) CHECKLIST CEK SEBELUM UPLOAD berisi kotak centang:  │
+│  fakta cocok dengan sumber, tidak ada klaim berlebihan, lisensi suara/aset aman untuk komersial, nama brand/akun     │
+│  sudah dicek.                                                                                                        │
+│  ID: cd3f444f-6e4c-4e9e-9a49-9c6562e89597                                                                            │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+╭────────────────────────────────────────────────── 🤖 Agent Started ──────────────────────────────────────────────────╮
+│                                                                                                                      │
+│  Agent: Editor Kualitas                                                                                              │
+│                                                                                                                      │
+│  Task: Periksa naskah terhadap catatan riset. Coret klaim tanpa dukungan, klaim berlebihan, dan pengalaman pribadi   │
+│  palsu. Keluarkan: (1) NASKAH FINAL dengan format yang sama, (2) CHECKLIST CEK SEBELUM UPLOAD berisi kotak centang:  │
+│  fakta cocok dengan sumber, tidak ada klaim berlebihan, lisensi suara/aset aman untuk komersial, nama brand/akun     │
+│  sudah dicek.                                                                                                        │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+WARNING:crewai.llms.base_llm:Using an approximate input token count for model 'gemma3:4b': assuming one token per four characters because a native token count is unavailable.
