@@ -9,7 +9,6 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from tools import kumpulkan_tren, kumpulkan_fakta
-from crew_lama import jalankan_crew_topik, jalankan_crew_naskah
 
 NICHE = os.getenv("NICHE", "belajar AI untuk pemula Indonesia")
 
@@ -30,6 +29,7 @@ def parse_topik(teks):
 
 
 def main():
+    from crew_lama import jalankan_crew_topik, jalankan_crew_naskah
     tgl = datetime.datetime.now().strftime("%Y%m%d-%H%M")
     print(f"\n=== Niche: {NICHE} ===")
     print("\n[1/2] Mengumpulkan tren...")
