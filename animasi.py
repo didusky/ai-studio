@@ -7,7 +7,10 @@ import shutil
 import subprocess
 import array
 
-import edge_tts
+try:
+    import edge_tts
+except ImportError:
+    edge_tts = None
 from PIL import Image, ImageDraw, ImageFont
 
 W, H, FPS, FLOORY = 1280, 720, 12, 590
@@ -159,8 +162,12 @@ def buat_bg(latar, waktu):
 # ---------- tokoh ----------
 def manusia(d, s, x, yg, k, st):
     t, emo, a, bc = st["t"], st["emo"], st["a"], st["bicara"]
+    action = st.get("action", "standing")
+    gait = math.sin(t * (12 if action == "running" else 6)) * (32 if action == "running" else 20) * k if action in ("walking", "running") else 0
+    if action == "sitting":
+        yg += 40 * k
     hop = -abs(math.sin(t * 9)) * 20 * k if emo == "kaget" else (-abs(math.sin(t * 7)) * 8 * k if (emo == "senang" and bc) else 0)
-    y = yg + math.sin(t * 2.2) * 3 * k + hop
+    y = yg + math.sin(t * 2.2) * 3 * k + hop - abs(gait) * .3
     kl, rb, ba = s["kulit"], s["rambut"], s["baju"]
     d.ellipse(I(x - 80 * k, yg - 12 * k, x + 80 * k, yg + 14 * k), fill=(0, 0, 0, 70))
     if s.get("sarung"):
@@ -170,10 +177,17 @@ def manusia(d, s, x, yg, k, st):
             d.line(I(x + i * 20 * k, y - 98 * k, x + i * 24 * k, y - 16 * k), fill="#1f4468", width=3)
     else:
         cl = s.get("celana", "#3b4a7a")
-        R(d, x - 42 * k, y - 100 * k, x - 8 * k, y - 14 * k, 8 * k, cl)
-        R(d, x + 8 * k, y - 100 * k, x + 42 * k, y - 14 * k, 8 * k, cl)
-    E(d, x - 28 * k, y - 10 * k, 28 * k, 12 * k, "#2b2b3a")
-    E(d, x + 28 * k, y - 10 * k, 28 * k, 12 * k, "#2b2b3a")
+        if action in ("walking", "running", "sitting"):
+            for side in (-1, 1):
+                hip = (x + side * 24 * k, y - 100 * k)
+                knee = (hip[0] + side * gait * .6 + (45*k if action == "sitting" else 0), y - 52*k)
+                foot = (hip[0] + side * gait, y - 12*k - max(0, side*gait)*.5)
+                L(d, [hip, knee, foot], 29*k, cl)
+        else:
+            R(d, x - 42 * k, y - 100 * k, x - 8 * k, y - 14 * k, 8 * k, cl)
+            R(d, x + 8 * k, y - 100 * k, x + 42 * k, y - 14 * k, 8 * k, cl)
+    E(d, x - 28 * k - gait, y - 10 * k - max(0,-gait)*.5, 28 * k, 12 * k, "#2b2b3a")
+    E(d, x + 28 * k + gait, y - 10 * k - max(0,gait)*.5, 28 * k, 12 * k, "#2b2b3a")
     R(d, x - 56 * k, y - 240 * k, x + 56 * k, y - 86 * k, 28 * k, ba)
     if s.get("celemek"):
         R(d, x - 40 * k, y - 200 * k, x + 40 * k, y - 92 * k, 12 * k, "#f6f6f6")
@@ -200,13 +214,25 @@ def manusia(d, s, x, yg, k, st):
         hR = (x + 40 * k, y - 262 * k)
     if bc and emo in ("biasa", "bingung"):
         hR = (x + 112 * k, y - 210 * k + math.sin(t * 8) * 20 * k)
+    if action in ("walking", "running"):
+        hL = (x - 84*k + gait, y-142*k-abs(gait)*.5)
+        hR = (x + 84*k - gait, y-142*k-abs(gait)*.5)
+    elif action in ("pointing", "holding"):
+        hR = (x + 115*k, y-215*k)
+    elif action == "waving":
+        hR = (x+100*k+math.sin(t*9)*22*k, y-300*k)
     for sx, h in ((-1, hL), (1, hR)):
-        L(d, [(x + sx * 56 * k, y - 212 * k), h], 24 * k, ba)
+        shoulder = (x + sx * 56 * k, y - 212 * k)
+        elbow = ((shoulder[0]+h[0])/2 + sx*9*k, (shoulder[1]+h[1])/2+12*k)
+        L(d, [shoulder, elbow, h], 24 * k, ba)
         E(d, h[0], h[1], 14 * k, 14 * k, kl)
-    hy = y - 300 * k + (14 * k if emo == "sedih" else 0)
+    if action == "holding":
+        R(d, hR[0]-9*k, hR[1]-40*k, hR[0]+16*k, hR[1]+8*k, 5*k, "#f6ce72", 2)
+    x += st.get("head", 0)*k
+    hy = y - 300 * k + (14 * k if emo == "sedih" else 0) + st.get("nod", 0)*k
     E(d, x - 62 * k, hy, 11 * k, 15 * k, kl)
     E(d, x + 62 * k, hy, 11 * k, 15 * k, kl)
-    E(d, x, hy, 64 * k, 62 * k, kl)
+    E(d, x, hy, (54 if s.get("face") == "oval" else 64) * k, 62 * k, kl)
     g = s.get("gaya", "pendek")
     if g == "peci":
         E(d, x - 60 * k, hy - 8 * k, 9 * k, 16 * k, rb, 2)
@@ -215,6 +241,9 @@ def manusia(d, s, x, yg, k, st):
         d.line(I(x - 54 * k, hy - 46 * k, x + 54 * k, hy - 46 * k), fill="#e8c96a", width=3)
     else:
         d.pieslice(I(x - 68 * k, hy - 72 * k, x + 68 * k, hy + 44 * k), 180, 360, fill=rb, outline=K, width=3)
+        if g == "panjang":
+            for side in (-1,1):
+                R(d, x+side*55*k-12*k, hy-35*k, x+side*55*k+12*k, hy+66*k, 10*k, rb, 2)
         if g == "kuncir":
             E(d, x - 80 * k, hy - 6 * k, 22 * k, 22 * k, rb)
             E(d, x + 80 * k, hy - 6 * k, 22 * k, 22 * k, rb)
@@ -227,7 +256,7 @@ def manusia(d, s, x, yg, k, st):
             d.line(I(x + sx * ex - 12 * k, ey, x + sx * ex + 12 * k, ey), fill=K, width=4)
         else:
             E(d, x + sx * ex, ey, 13 * k * big, 16 * k * big, "#ffffff")
-            E(d, x + sx * ex + st["look"] * 5 * k, ey + 1 * k, 6.5 * k, 8 * k * big, "#111111", 0)
+            E(d, x + sx * ex + st["look"] * 5 * k, ey + 1 * k, 6.5 * k, 8 * k * big, s.get("eyes", "#111111"), 0)
         if s.get("kacamata"):
             d.ellipse(I(x + sx * ex - 20 * k, ey - 22 * k, x + sx * ex + 20 * k, ey + 22 * k), outline=K, width=4)
     if s.get("kacamata"):
@@ -240,6 +269,9 @@ def manusia(d, s, x, yg, k, st):
     if emo in ("senang", "marah"):
         for sx in (-1, 1):
             d.ellipse(I(x + sx * 42 * k - 14 * k, hy + 14 * k, x + sx * 42 * k + 14 * k, hy + 30 * k), fill=(255, 100, 100, 95))
+    if emo == "sedih" and action == "crying":
+        for side in (-1,1):
+            E(d, x+side*26*k, ey+18*k+(t*35%25)*k, 4*k, 8*k, "#92d7ff", 0)
     my = hy + 36 * k
     if s.get("kumis"):
         E(d, x, hy + 22 * k, 24 * k, 8 * k, "#222222", 2)
@@ -337,6 +369,8 @@ def siapkan(s):
 
 
 async def suara_semua(baris):
+    if edge_tts is None:
+        raise RuntimeError("Pasang edge-tts untuk renderer lama, atau gunakan Animation Studio untuk TTS lokal.")
     sem = asyncio.Semaphore(4)
 
     async def satu(l):
