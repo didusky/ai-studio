@@ -5,7 +5,10 @@ import asyncio
 import shutil
 import subprocess
 
-import edge_tts
+try:
+    import edge_tts
+except ImportError:
+    edge_tts = None
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 VOICE = os.getenv("TTS_VOICE", "id-ID-ArdiNeural")
@@ -250,6 +253,8 @@ def render(st, kp, nama, vis, jenis, t, tl, bicara, i):
 
 
 async def _tts(teks, path):
+    if edge_tts is None:
+        raise RuntimeError("Pasang edge-tts untuk produksi konten lama.")
     await edge_tts.Communicate(teks, VOICE).save(path)
 
 
