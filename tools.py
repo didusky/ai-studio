@@ -1,8 +1,6 @@
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-import feedparser
-from ddgs import DDGS
 
 RSS_TREN = [
     "https://news.google.com/rss/search?q=kecerdasan+buatan&hl=id&gl=ID&ceid=ID:id",
@@ -13,6 +11,7 @@ _CACHE = {}
 
 def cari_web(query, max_hasil=4):
     try:
+        from ddgs import DDGS
         with DDGS() as d:
             hasil = list(d.text(query, region="id-id", max_results=max_hasil))
     except Exception as e:
@@ -28,6 +27,7 @@ def cari_web(query, max_hasil=4):
 
 def ambil_rss(url, max_item=5):
     try:
+        import feedparser
         feed = feedparser.parse(url)
         item = [f"- {e.get('title', '')} | {e.get('link', '')}" for e in feed.entries[:max_item]]
         return "\n".join(item) if item else f"[RSS kosong: {url}]"
